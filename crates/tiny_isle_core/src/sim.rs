@@ -762,11 +762,17 @@ impl Sim {
             + self.moon_bonus()
     }
 
-    /// True while a warden's own feet are dry (wardens ignore all auras).
+    /// True while a warden's own feet are dry at `water` (wardens ignore all auras).
+    #[must_use]
+    pub fn warden_aura_active_at_water(&self, w: &Building, water: f32) -> bool {
+        w.kind == BuildingKind::Warden
+            && water + self.balance.tide.flood_eps < self.base_dry_height(w)
+    }
+
+    /// True while a warden's own feet are dry at the current water level.
     #[must_use]
     pub fn warden_aura_active(&self, w: &Building) -> bool {
-        w.kind == BuildingKind::Warden
-            && self.water + self.balance.tide.flood_eps < self.base_dry_height(w)
+        self.warden_aura_active_at_water(w, self.water)
     }
 
     /// Warden aura radius including boons.
@@ -784,29 +790,59 @@ impl Sim {
         .min(0.9)
     }
 
-    /// True when another active warden covers this building.
+    /// True when another warden that stays dry at `water` covers this building.
     #[must_use]
-    pub fn is_protected_by_warden(&self, b: &Building) -> bool {
+    pub fn is_protected_by_warden_at_water(&self, b: &Building, water: f32) -> bool {
         if b.kind == BuildingKind::Warden {
             return false;
         }
         self.buildings.iter().any(|w| {
             w.kind == BuildingKind::Warden
                 && w.id != b.id
-                && self.warden_aura_active(w)
+                && self.warden_aura_active_at_water(w, water)
                 && w.pos.distance(b.pos) <= self.warden_radius(w) + 1e-4
         })
     }
 
-    /// Effective dry height including warden protection.
+    /// True when another active warden covers this building.
     #[must_use]
-    pub fn building_dry_height(&self, b: &Building) -> f32 {
-        let ward = if self.is_protected_by_warden(b) {
+    pub fn is_protected_by_warden(&self, b: &Building) -> bool {
+        self.is_protected_by_warden_at_water(b, self.water)
+    }
+
+    /// Dry height of a brand-new, unraised building of `kind` placed on a tile
+    /// at `elevation` (includes stilt bonus and Moon Blessing, no Warden aura).
+    #[must_use]
+    pub fn fresh_dry_height(&self, kind: BuildingKind, elevation: f32) -> f32 {
+        elevation + self.balance.building(kind).stilt_bonus + self.moon_bonus()
+    }
+
+    /// True when a fresh Tide Mill on a tile at `elevation` would sit in its
+    /// tidal band at the next peak: the base deck floods, but the stilt top
+    /// stays dry (so the mill runs at double pearl output during peak tide).
+    #[must_use]
+    pub fn is_tidal_site_at_peak(&self, elevation: f32) -> bool {
+        let peak = self.current_peak();
+        let eps = self.balance.tide.flood_eps;
+        elevation < peak + eps
+            && self.fresh_dry_height(BuildingKind::TideMill, elevation) > peak + eps
+    }
+
+    /// Effective dry height including warden protection that is itself dry at `water`.
+    #[must_use]
+    pub fn dry_height_at_water(&self, b: &Building, water: f32) -> f32 {
+        let ward = if self.is_protected_by_warden_at_water(b, water) {
             self.balance.tide.ward_bonus
         } else {
             0.0
         };
         self.base_dry_height(b) + ward
+    }
+
+    /// Effective dry height at the current water level including warden protection.
+    #[must_use]
+    pub fn building_dry_height(&self, b: &Building) -> f32 {
+        self.dry_height_at_water(b, self.water)
     }
 
     /// True if the building is currently above water.
@@ -815,34 +851,66 @@ impl Sim {
         self.water + self.balance.tide.flood_eps < self.building_dry_height(b)
     }
 
-    /// High-level state for UI badges.
+    /// High-level state for UI badges at the current water level.
     #[must_use]
     pub fn building_state(&self, b: &Building) -> BuildingState {
+        self.building_state_at_water(b, self.water)
+    }
+
+    /// High-level state for UI badges if the water were at `water`.
+    #[must_use]
+    pub fn building_state_at_water(&self, b: &Building, water: f32) -> BuildingState {
         if b.kind == BuildingKind::Warden {
-            if self.warden_aura_active(b) {
+            if self.warden_aura_active_at_water(b, water) {
                 BuildingState::Active
             } else {
                 BuildingState::Swamped
             }
-        } else if self.is_building_dry(b) {
+        } else if water + self.balance.tide.flood_eps < self.dry_height_at_water(b, water) {
             BuildingState::Active
         } else {
             BuildingState::Flooded
         }
     }
 
-    /// Tide-mill operating state.
+    /// Tide-mill operating state at the current water level.
     #[must_use]
     pub fn mill_state(&self, b: &Building) -> MillState {
-        if b.kind != BuildingKind::TideMill || !self.is_building_dry(b) {
+        self.mill_state_at_water(b, self.water)
+    }
+
+    /// Tide-mill operating state if the water were at `water`.
+    #[must_use]
+    pub fn mill_state_at_water(&self, b: &Building, water: f32) -> MillState {
+        if b.kind != BuildingKind::TideMill
+            || water + self.balance.tide.flood_eps >= self.dry_height_at_water(b, water)
+        {
             return MillState::Flooded;
         }
         let elev = self.map.tile(b.tile).map_or(0.0, |t| t.elevation);
-        if self.water > elev + self.balance.tide.flood_eps {
+        if water > elev + self.balance.tide.flood_eps {
             MillState::Tidal
         } else {
             MillState::Low
         }
+    }
+
+    /// Effective dry height at the next wave's peak high-water line.
+    #[must_use]
+    pub fn peak_dry_height(&self, b: &Building) -> f32 {
+        self.dry_height_at_water(b, self.current_peak())
+    }
+
+    /// Predicted building state at the next wave's peak high-water line.
+    #[must_use]
+    pub fn peak_building_state(&self, b: &Building) -> BuildingState {
+        self.building_state_at_water(b, self.current_peak())
+    }
+
+    /// Predicted Tide Mill state at the next wave's peak high-water line.
+    #[must_use]
+    pub fn peak_mill_state(&self, b: &Building) -> MillState {
+        self.mill_state_at_water(b, self.current_peak())
     }
 
     /// Active wardens as `(pos, radius, slow)`.

@@ -30,7 +30,7 @@ fn ward_ring(p: vec2<f32>, ward: vec4<f32>, ring: ptr<function, f32>, hit: ptr<f
         return;
     }
     let d = distance(p, ward.xy);
-    let glow = smoothstep(0.14, 0.0, abs(d - ward.z));
+    let glow = 1.0 - smoothstep(0.0, 0.14, abs(d - ward.z));
     *ring = max(*ring, glow);
     if (d < ward.z) {
         *hit = true;

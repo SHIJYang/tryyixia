@@ -10,7 +10,8 @@ use tiny_isle_core::config::EnemyKind;
 use tiny_isle_core::enemy::KillCause;
 use tiny_isle_core::tide::CENTER_ELEVATION;
 use tiny_isle_core::{
-    BuildingKind, Command, Hex, Pos, RunSnapshot, Sim, SimEvent, TargetMode, TidePhase,
+    BuildingKind, BuildingState, Command, Hex, Pos, RunSnapshot, Sim, SimEvent, TargetMode,
+    TidePhase,
 };
 
 use crate::assets::GameAssets;
@@ -40,6 +41,8 @@ pub struct DevArgs {
     pub seed: Option<u64>,
     /// Optional initial window size override (`--size 1280x720`) for UI checks.
     pub window_size: Option<(u32, u32)>,
+    /// `(scene, sample_frames, output_json)` for the release frame-time benchmark.
+    pub bench: Option<(String, u32, String)>,
     /// Suppresses profile/run writes during dev runs.
     pub no_save: bool,
 }
@@ -63,7 +66,12 @@ pub struct GameplayVis {
     pub ghost_kind: Option<BuildingKind>,
     pub flood_entities: Vec<Entity>,
     pub flood_key: Option<(u32, bool)>,
-    pub boons_seen: usize,
+    /// Tide Mill tidal-sweet-spot highlights shown while placing a Tide Mill.
+    pub tidal_entities: Vec<Entity>,
+    pub tidal_key: Option<(u32, bool)>,
+    /// Low-tide coral rings under buildings that will flood at the next peak.
+    pub risk_rings: HashMap<u32, Entity>,
+    pub boons_seen: Option<usize>,
     pub water_level: f32,
 }
 
@@ -190,7 +198,10 @@ pub fn start_run(
                 }
             }
             commands.insert_resource(session);
-            commands.init_resource::<GameplayVis>();
+            // Always start from fresh visual bookkeeping. This also matters for
+            // in-Playing restarts (RestartRun / PlayAgain / NextChapter), where
+            // Bevy skips OnEnter(Playing) because it is an identity transition.
+            commands.insert_resource(GameplayVis::default());
             commands.insert_resource(SimInbox::default());
             screen.modal = Modal::None;
             screen.run_in_progress = true;
@@ -605,7 +616,21 @@ pub fn handle_sim_events(
                         1.8,
                     );
                 }
-                let _ = (tile, building_name(kind));
+                if kind == BuildingKind::TideMill
+                    && session
+                        .sim
+                        .map
+                        .tile(tile)
+                        .is_some_and(|t| session.sim.is_tidal_site_at_peak(t.elevation))
+                {
+                    push_toast(
+                        &mut session,
+                        "潮汐甜区：下次高潮时进入潮汐运转，产量翻倍".to_string(),
+                        C_TEAL,
+                        2.4,
+                    );
+                }
+                let _ = building_name(kind);
                 session.inspector_dirty = true;
                 session.forecast_dirty = true;
                 if session.autoplay.is_none() {
@@ -1344,8 +1369,13 @@ pub fn gameplay_input(
     mut inbox: ResMut<SimInbox>,
     mut queue: ResMut<UiQueue>,
     mut hud_dirty: ResMut<HudDirty>,
+    focus_input: Res<crate::ui::focus::FocusInput>,
 ) {
     if *state.get() != AppState::Playing {
+        return;
+    }
+    if focus_input.consumed {
+        // Keyboard focus already handled Enter/Space/arrows for the open modal.
         return;
     }
     let Some(session) = session.as_mut() else {
@@ -1368,18 +1398,18 @@ pub fn gameplay_input(
         return;
     }
     if keys.just_pressed(KeyCode::F1) {
-        if screen.modal == Modal::Help {
-            queue.0.push(UiAction::CloseModal);
-        } else if screen.modal == Modal::None {
-            queue.0.push(UiAction::OpenHelp);
+        match screen.modal {
+            Modal::Help { .. } => queue.0.push(UiAction::CloseModal),
+            Modal::None | Modal::Pause => queue.0.push(UiAction::OpenHelp),
+            _ => {}
         }
         return;
     }
     if keys.just_pressed(KeyCode::Space) {
+        // When a modal is open, the keyboard-focus system consumes Space to
+        // activate the focused button (the default focus in Pause is Resume).
         if screen.modal == Modal::None {
             queue.0.push(UiAction::OpenPause);
-        } else if screen.modal == Modal::Pause {
-            queue.0.push(UiAction::Resume);
         }
         return;
     }
@@ -1479,6 +1509,19 @@ pub fn gameplay_input(
     if keys.just_pressed(KeyCode::KeyB) {
         match session.sim.execute(Command::UseHorn) {
             Ok(evs) => inbox.0.extend(evs),
+            Err(err) => {
+                push_toast(session, err.to_string(), C_CORAL, 2.0);
+                play_sfx(&mut commands, &assets, &profile, "error", 0.6);
+            }
+        }
+    }
+    if keys.just_pressed(KeyCode::KeyC) && session.sim.core_hp < session.sim.core_max_hp {
+        match session.sim.execute(Command::RepairCore) {
+            Ok(evs) => {
+                inbox.0.extend(evs);
+                session.inspector_dirty = true;
+                hud_dirty.rebuild_inspector = true;
+            }
             Err(err) => {
                 push_toast(session, err.to_string(), C_CORAL, 2.0);
                 play_sfx(&mut commands, &assets, &profile, "error", 0.6);
@@ -1734,9 +1777,11 @@ pub fn update_gameplay_overlays(
             let (mat_h, scale_h) = if let Some(kind) = build_mode {
                 let valid = sim.check_place(kind, tile.hex).is_ok();
                 let will_flood = tile.elevation < sim.current_peak() + sim.balance.tide.flood_eps;
+                let tidal_site =
+                    kind == BuildingKind::TideMill && sim.is_tidal_site_at_peak(tile.elevation);
                 let m = if !valid {
                     overlays.hover_bad.clone()
-                } else if will_flood {
+                } else if will_flood && !tidal_site {
                     overlays.hover_neutral.clone()
                 } else {
                     overlays.hover_ok.clone()
@@ -1893,6 +1938,7 @@ pub fn update_gameplay_overlays(
         if show_flood {
             let peak = sim.current_peak();
             let eps = sim.balance.tide.flood_eps;
+            let mut count = 0usize;
             for tile in &sim.map.tiles {
                 if tile.is_center || tile.elevation >= peak + eps {
                     continue;
@@ -1907,7 +1953,99 @@ pub fn update_gameplay_overlays(
                     ))
                     .id();
                 vis.flood_entities.push(e);
+                count += 1;
             }
+            debug!("flood overlay rebuilt tiles={count}");
+        }
+    }
+
+    // Tide Mill placement hint: highlight empty buildable tiles that will sit
+    // in the tidal band (base flooded, stilt top dry) at the next peak.
+    let show_tidal = show_flood && session.build_mode == Some(BuildingKind::TideMill);
+    let tidal_key = (sim.wave_index, show_tidal);
+    if vis.tidal_key != Some(tidal_key) {
+        for e in vis.tidal_entities.drain(..) {
+            commands.entity(e).despawn();
+        }
+        vis.tidal_key = Some(tidal_key);
+        if show_tidal {
+            let mut count = 0usize;
+            for tile in &sim.map.tiles {
+                if tile.is_center
+                    || !tile.buildable
+                    || sim.building_at(tile.hex).is_some()
+                    || !sim.is_tidal_site_at_peak(tile.elevation)
+                {
+                    continue;
+                }
+                let e = commands
+                    .spawn((
+                        WorldEntity,
+                        Mesh3d(geom.hex_fill.clone()),
+                        MeshMaterial3d(overlays.tidal.clone()),
+                        Transform::from_xyz(tile.pos.x, tile.elevation + 0.024, tile.pos.z)
+                            .with_scale(Vec3::new(0.548, 1.0, 0.548)),
+                    ))
+                    .id();
+                vis.tidal_entities.push(e);
+                count += 1;
+            }
+            debug!("tidal overlay rebuilt tiles={count}");
+        }
+    }
+
+    // Low-tide risk markers: coral rings under buildings that current raises /
+    // warden coverage will not keep dry at the next peak. Only rebuilt while
+    // the flood preview is active; stale/sold buildings are removed immediately.
+    if show_flood {
+        let mut at_risk: Vec<u32> = Vec::new();
+        for b in &sim.buildings {
+            if matches!(
+                sim.peak_building_state(b),
+                BuildingState::Flooded | BuildingState::Swamped
+            ) {
+                at_risk.push(b.id);
+            }
+        }
+        let stale: Vec<u32> = vis
+            .risk_rings
+            .keys()
+            .filter(|id| !at_risk.contains(id))
+            .copied()
+            .collect();
+        for id in stale {
+            if let Some(e) = vis.risk_rings.remove(&id) {
+                commands.entity(e).despawn();
+            }
+        }
+        for id in at_risk {
+            let Some(b) = sim.building_by_id(id) else {
+                continue;
+            };
+            let Some(tile) = sim.map.tile(b.tile) else {
+                continue;
+            };
+            let y = tile.elevation + 0.034;
+            if let Some(&e) = vis.risk_rings.get(&id) {
+                if let Ok((mut t, _, _)) = transforms.get_mut(e) {
+                    t.translation = Vec3::new(tile.pos.x, y, tile.pos.z);
+                }
+            } else {
+                let e = commands
+                    .spawn((
+                        WorldEntity,
+                        Mesh3d(geom.ring.clone()),
+                        MeshMaterial3d(overlays.danger.clone()),
+                        Transform::from_xyz(tile.pos.x, y, tile.pos.z)
+                            .with_scale(Vec3::new(0.42, 1.0, 0.42)),
+                    ))
+                    .id();
+                vis.risk_rings.insert(id, e);
+            }
+        }
+    } else if !vis.risk_rings.is_empty() {
+        for (_, e) in vis.risk_rings.drain() {
+            commands.entity(e).despawn();
         }
     }
     let _ = (&mut runtime, &mut commands);

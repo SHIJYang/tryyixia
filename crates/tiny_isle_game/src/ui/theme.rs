@@ -123,6 +123,15 @@ pub struct ButtonPalette(pub BtnStyle);
 #[derive(Component, Clone, Debug)]
 pub struct ActionButton(pub UiAction);
 
+/// Preferred initial keyboard-focus target when a screen or modal opens.
+#[derive(Component, Default, Clone, Copy)]
+pub struct FocusDefault;
+
+/// Excluded from keyboard focus (e.g. a locked/empty menu slot) while still
+/// keeping its mouse click feedback.
+#[derive(Component, Default, Clone, Copy)]
+pub struct FocusSkip;
+
 /// Marker for screen-level UI roots.
 #[derive(Component)]
 pub struct ScreenUi;

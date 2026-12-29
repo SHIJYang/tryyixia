@@ -4,6 +4,7 @@ use bevy::input::mouse::{AccumulatedMouseMotion, MouseWheel};
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 
+use crate::save_io::ProfileState;
 use crate::state::AppState;
 use crate::world::{AttractIdle, CameraRig, MainCamera};
 
@@ -19,6 +20,7 @@ pub fn update_camera_rig(
     keys: Res<ButtonInput<KeyCode>>,
     mut wheel: MessageReader<MouseWheel>,
     windows: Query<&Window>,
+    profile: Res<ProfileState>,
 ) {
     let dt = time.delta_secs().min(0.05);
     let playing = *state.get() == AppState::Playing;
@@ -88,24 +90,32 @@ pub fn update_camera_rig(
     rig.shake = (rig.shake - dt * 1.9 * (0.4 + rig.shake * 0.6)).max(0.0);
     rig.shake_seed += dt * 37.0;
 
+    let shake = effective_shake(rig.shake, profile.profile.settings.camera_shake);
+    // A small zoom punch accompanies bigger shakes; both respect the setting.
+    let punch = (shake * 0.22).min(0.45);
     let offset = Vec3::new(
         rig.yaw.sin() * rig.pitch.cos(),
         rig.pitch.sin(),
         rig.yaw.cos() * rig.pitch.cos(),
-    ) * rig.distance;
+    ) * (rig.distance - punch).max(2.0);
     let mut eye = rig.target + offset;
-    if rig.shake > 0.001 {
-        let s = rig.shake;
+    if shake > 0.001 {
         eye += Vec3::new(
-            (rig.shake_seed * 1.7).sin() * s * 0.16,
-            (rig.shake_seed * 2.3 + 1.1).sin() * s * 0.12,
-            (rig.shake_seed * 1.3 + 2.4).sin() * s * 0.16,
+            (rig.shake_seed * 1.7).sin() * shake * 0.16,
+            (rig.shake_seed * 2.3 + 1.1).sin() * shake * 0.12,
+            (rig.shake_seed * 1.3 + 2.4).sin() * shake * 0.16,
         );
     }
     let _ = windows;
     if let Ok(mut transform) = camera.single_mut() {
         *transform = Transform::from_translation(eye).looking_at(rig.target, Vec3::Y);
     }
+}
+
+/// Camera shake trauma after applying the player's accessibility setting.
+#[must_use]
+pub fn effective_shake(trauma: f32, enabled: bool) -> f32 {
+    if enabled { trauma.max(0.0) } else { 0.0 }
 }
 
 /// Keeps the horizontal field of view usable when the window is resized.
@@ -181,5 +191,12 @@ mod tests {
 
         // Extremely tall windows are capped at 82°.
         assert!((fit_camera_fov(400.0, 1200.0) - 82.0_f32.to_radians()).abs() < 1e-4);
+    }
+
+    #[test]
+    fn camera_shake_setting_can_disable_shake() {
+        assert_eq!(effective_shake(0.8, true), 0.8);
+        assert_eq!(effective_shake(0.8, false), 0.0);
+        assert_eq!(effective_shake(-1.0, true), 0.0);
     }
 }

@@ -1,0 +1,2416 @@
+{
+  "meta": {
+    "game": "Tiny Isle",
+    "chapter": "frostveil_isle",
+    "chapter_name": "霜雾屿",
+    "difficulty": "standard",
+    "pearl_value_in_wood": 1.5,
+    "reference_tower": "harpoon_l1",
+    "reference_tower_cost": 28.0,
+    "reference_tower_dps": 24.0,
+    "kill_zone": 4.5,
+    "efficiency": 0.6,
+    "income_model": "kill bounties (pearls) + clear reward (12w+5p) + expected low-tide pickups (20w+7.5p, including the opening low tide in start_gold); passive production and boons ignored"
+  },
+  "start_gold": 111.6,
+  "tower": {
+    "cost": 28.0,
+    "dps": 24.0
+  },
+  "kill_zone": 4.5,
+  "efficiency": 0.6,
+  "waves": [
+    {
+      "groups": [
+        {
+          "hp": 25.44,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.45,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 111.3,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.33,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 25.44,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.27,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 25.44,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.51,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 25.44,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.27,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 25.44,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.78,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 25.44,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.78,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 25.44,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.0,
+          "bounty": 1.5,
+          "armor": 0.0
+        }
+      ],
+      "clear_bonus": 53.0
+    },
+    {
+      "groups": [
+        {
+          "hp": 117.978,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.35,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 26.966,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.33,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 26.966,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.37,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 26.966,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.03,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 58.427,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.3,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 26.966,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.17,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 117.978,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.2,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 26.966,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.33,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 26.966,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.37,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 26.966,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.03,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 58.427,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.3,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 26.966,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.37,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 26.966,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.33,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 26.966,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.0,
+          "bounty": 1.5,
+          "armor": 0.0
+        }
+      ],
+      "clear_bonus": 53.0
+    },
+    {
+      "groups": [
+        {
+          "hp": 28.493,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.03,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 124.656,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.62,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 28.493,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.26,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 28.493,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.33,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 28.493,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.06,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 28.493,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.23,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 124.656,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.03,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 28.493,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.33,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 28.493,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.06,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 28.493,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.26,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 28.493,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.33,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 28.493,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.32,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 28.493,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.33,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 28.493,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.59,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 61.734,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 1.46,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 61.734,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 1.35,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 61.734,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 2.46,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 92.602,
+          "count": 1,
+          "speed": 0.4992,
+          "spacing": 0.0,
+          "bounty": 6.0,
+          "armor": 0.05
+        }
+      ],
+      "clear_bonus": 53.0
+    },
+    {
+      "groups": [
+        {
+          "hp": 30.019,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.33,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 30.019,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.29,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 30.019,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.03,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 131.334,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.3,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 30.019,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.07,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 30.019,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.22,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 30.019,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.33,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 30.019,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.07,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 30.019,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.22,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 30.019,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.33,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 30.019,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.07,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 30.019,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.22,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 30.019,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.33,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 30.019,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.07,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 30.019,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.96,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 131.334,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 1.01,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 65.042,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.23,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 65.042,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.21,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 131.334,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.86,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 65.042,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.23,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 65.042,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 2.25,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 97.562,
+          "count": 1,
+          "speed": 0.4992,
+          "spacing": 0.0,
+          "bounty": 6.0,
+          "armor": 0.05
+        }
+      ],
+      "clear_bonus": 53.0
+    },
+    {
+      "groups": [
+        {
+          "hp": 31.546,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.06,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 31.546,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.39,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 31.546,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.06,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 31.546,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.3,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 31.546,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.09,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 31.546,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.06,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 31.546,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.03,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 31.546,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.27,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 31.546,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.09,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 31.546,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.06,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 31.546,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.03,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 31.546,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.27,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 31.546,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.09,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 31.546,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.06,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 31.546,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.03,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 31.546,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.27,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 31.546,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.09,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 31.546,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.06,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 31.546,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.03,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 31.546,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.27,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 31.546,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.18,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 31.546,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.27,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 31.546,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.18,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 31.546,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.45,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 31.546,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.2,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 68.349,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.25,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 31.546,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.15,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 138.012,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.62,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 68.349,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.64,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 138.012,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.38,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 68.349,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.08,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 138.012,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.8,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 138.012,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.14,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 68.349,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.32,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 138.012,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 1.26,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 138.012,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.54,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 68.349,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.72,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 138.012,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.3,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 68.349,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 1.02,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 68.349,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 1.02,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 68.349,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.48,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 102.523,
+          "count": 1,
+          "speed": 0.4992,
+          "spacing": 0.54,
+          "bounty": 6.0,
+          "armor": 0.05
+        },
+        {
+          "hp": 68.349,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 2.18,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 102.523,
+          "count": 1,
+          "speed": 0.4992,
+          "spacing": 1.22,
+          "bounty": 6.0,
+          "armor": 0.05
+        },
+        {
+          "hp": 102.523,
+          "count": 1,
+          "speed": 0.4992,
+          "spacing": 0.0,
+          "bounty": 6.0,
+          "armor": 0.05
+        }
+      ],
+      "clear_bonus": 53.0
+    },
+    {
+      "groups": [
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.42,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.3,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.11,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.01,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.3,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.11,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.01,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.21,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.09,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.11,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.01,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.21,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.09,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.11,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.01,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.21,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.09,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.11,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.01,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.21,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.09,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.11,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.01,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.21,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.09,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.11,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.22,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.09,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.11,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.22,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.25,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 71.656,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.17,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 33.072,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.57,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 144.69,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.24,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 71.656,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.91,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 144.69,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.05,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 144.69,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.02,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 71.656,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.98,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 71.656,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.15,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 144.69,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.05,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 144.69,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.78,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 71.656,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.37,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 144.69,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.05,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 144.69,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 1.15,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 144.69,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.92,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 107.484,
+          "count": 1,
+          "speed": 0.4992,
+          "spacing": 0.98,
+          "bounty": 6.0,
+          "armor": 0.05
+        },
+        {
+          "hp": 71.656,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.14,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 107.484,
+          "count": 1,
+          "speed": 0.4992,
+          "spacing": 0.84,
+          "bounty": 6.0,
+          "armor": 0.05
+        },
+        {
+          "hp": 71.656,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.98,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 71.656,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.98,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 71.656,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.98,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 71.656,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 2.03,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 107.484,
+          "count": 1,
+          "speed": 0.4992,
+          "spacing": 1.12,
+          "bounty": 6.0,
+          "armor": 0.05
+        },
+        {
+          "hp": 107.484,
+          "count": 1,
+          "speed": 0.4992,
+          "spacing": 0.0,
+          "bounty": 6.0,
+          "armor": 0.05
+        }
+      ],
+      "clear_bonus": 53.0
+    },
+    {
+      "groups": [
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.39,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.01,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.38,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.01,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.25,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.04,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.09,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.01,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.25,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.04,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.09,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.01,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.25,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.04,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.09,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.01,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.25,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.04,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.09,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.01,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.25,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.04,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.09,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.01,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.25,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.04,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.1,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.25,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.04,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.1,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.25,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.04,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.1,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.19,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 151.368,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.06,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.04,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.35,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.04,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 34.598,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.61,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 151.368,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.24,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 74.963,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.61,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 74.963,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.25,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 151.368,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.06,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 74.963,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.01,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 151.368,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.6,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 74.963,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.31,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 74.963,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.12,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 151.368,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.07,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 151.368,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.42,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 74.963,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.31,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 74.963,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.3,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 151.368,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.07,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 151.368,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.24,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 74.963,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.86,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 151.368,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 1.1,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 151.368,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.04,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 74.963,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.92,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 74.963,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.14,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 151.368,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.78,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 74.963,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.92,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 74.963,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.35,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 112.445,
+          "count": 1,
+          "speed": 0.4992,
+          "spacing": 1.02,
+          "bounty": 6.0,
+          "armor": 0.05
+        },
+        {
+          "hp": 112.445,
+          "count": 1,
+          "speed": 0.4992,
+          "spacing": 0.4,
+          "bounty": 6.0,
+          "armor": 0.05
+        },
+        {
+          "hp": 112.445,
+          "count": 1,
+          "speed": 0.4992,
+          "spacing": 1.02,
+          "bounty": 6.0,
+          "armor": 0.05
+        },
+        {
+          "hp": 112.445,
+          "count": 1,
+          "speed": 0.4992,
+          "spacing": 1.02,
+          "bounty": 6.0,
+          "armor": 0.05
+        },
+        {
+          "hp": 112.445,
+          "count": 1,
+          "speed": 0.4992,
+          "spacing": 0.0,
+          "bounty": 6.0,
+          "armor": 0.05
+        }
+      ],
+      "clear_bonus": 53.0
+    },
+    {
+      "groups": [
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.4,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.4,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.07,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.19,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.11,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.03,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.07,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.19,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.11,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.03,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.07,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.19,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.11,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.03,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.07,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.08,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 1143.952,
+          "count": 1,
+          "speed": 0.2808,
+          "spacing": 0.11,
+          "bounty": 33.0,
+          "armor": 0.2
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.11,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.03,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.07,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.19,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.11,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.03,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.07,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.19,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.11,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.03,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.07,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.19,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.11,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.1,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.19,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.11,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.1,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.19,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 0.11,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 36.125,
+          "count": 1,
+          "speed": 0.8112,
+          "spacing": 1.03,
+          "bounty": 1.5,
+          "armor": 0.0
+        },
+        {
+          "hp": 158.046,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.35,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 158.046,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.63,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 158.046,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.1,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 158.046,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.35,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 158.046,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.63,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 158.046,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.1,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 158.046,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.19,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 1143.952,
+          "count": 1,
+          "speed": 0.2808,
+          "spacing": 0.16,
+          "bounty": 33.0,
+          "armor": 0.2
+        },
+        {
+          "hp": 158.046,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.63,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 158.046,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.1,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 158.046,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.35,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 158.046,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 0.63,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 158.046,
+          "count": 1,
+          "speed": 0.4368,
+          "spacing": 1.57,
+          "bounty": 4.5,
+          "armor": 0.35
+        },
+        {
+          "hp": 78.27,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.28,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 78.27,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.1,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 78.27,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.54,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 78.27,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.28,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 78.27,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.1,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 78.27,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.54,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 78.27,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.28,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 78.27,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.1,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 78.27,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.54,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 78.27,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.28,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 78.27,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 0.1,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 78.27,
+          "count": 1,
+          "speed": 0.5824,
+          "spacing": 1.92,
+          "bounty": 3.0,
+          "armor": 0.0
+        },
+        {
+          "hp": 117.406,
+          "count": 1,
+          "speed": 0.4992,
+          "spacing": 0.18,
+          "bounty": 6.0,
+          "armor": 0.05
+        },
+        {
+          "hp": 117.406,
+          "count": 1,
+          "speed": 0.4992,
+          "spacing": 0.82,
+          "bounty": 6.0,
+          "armor": 0.05
+        },
+        {
+          "hp": 117.406,
+          "count": 1,
+          "speed": 0.4992,
+          "spacing": 0.18,
+          "bounty": 6.0,
+          "armor": 0.05
+        },
+        {
+          "hp": 117.406,
+          "count": 1,
+          "speed": 0.4992,
+          "spacing": 1.0,
+          "bounty": 6.0,
+          "armor": 0.05
+        },
+        {
+          "hp": 117.406,
+          "count": 1,
+          "speed": 0.4992,
+          "spacing": 0.0,
+          "bounty": 6.0,
+          "armor": 0.05
+        }
+      ],
+      "clear_bonus": 53.0
+    }
+  ]
+}

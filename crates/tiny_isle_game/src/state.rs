@@ -28,9 +28,43 @@ pub enum Modal {
     None,
     Pause,
     Settings { from_pause: bool },
-    Help,
+    Help { from_pause: bool },
     Boon,
     Result,
+}
+
+impl Modal {
+    /// Opens Help and remembers whether closing it should return to Pause.
+    #[must_use]
+    pub fn opened_help(current: &Self) -> Self {
+        Self::Help {
+            from_pause: matches!(current, Self::Pause),
+        }
+    }
+
+    /// Opens Settings and remembers whether closing it should return to Pause.
+    #[must_use]
+    pub fn opened_settings(current: &Self, state: AppState) -> Self {
+        let from_pause = state == AppState::Playing
+            && matches!(current, Self::Pause | Self::Help { from_pause: true });
+        Self::Settings { from_pause }
+    }
+
+    /// Target modal for `CloseModal` / `Esc`; `None` for modals that cannot be
+    /// dismissed directly (boon/result must be resolved by their own actions).
+    #[must_use]
+    pub fn back_target(&self) -> Option<Self> {
+        match self {
+            Self::Pause => Some(Self::None),
+            Self::Settings { from_pause: true } | Self::Help { from_pause: true } => {
+                Some(Self::Pause)
+            }
+            Self::Settings { from_pause: false } | Self::Help { from_pause: false } => {
+                Some(Self::None)
+            }
+            Self::None | Self::Boon | Self::Result => None,
+        }
+    }
 }
 
 /// Persistent button/action queue fed by UI observers.
@@ -76,6 +110,8 @@ pub enum UiAction {
     CycleMusic,
     CycleSfx,
     CycleQuality,
+    CycleUiScale,
+    ToggleReduceFlash,
     ToggleShake,
     ToggleTutorialHints,
     /// Toggle borderless fullscreen vs windowed (`F11` or Settings).
@@ -200,4 +236,37 @@ pub struct PointerState {
 pub struct HudDirty {
     pub rebuild_inspector: bool,
     pub rebuild_forecast: bool,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn help_opened_from_pause_returns_to_pause() {
+        let help = Modal::opened_help(&Modal::Pause);
+        assert_eq!(help, Modal::Help { from_pause: true });
+        assert_eq!(help.back_target(), Some(Modal::Pause));
+        assert_eq!(Modal::Pause.back_target(), Some(Modal::None));
+
+        // Help opened directly during play (F1) resumes gameplay when closed.
+        let direct = Modal::opened_help(&Modal::None);
+        assert_eq!(direct, Modal::Help { from_pause: false });
+        assert_eq!(direct.back_target(), Some(Modal::None));
+    }
+
+    #[test]
+    fn settings_return_target_tracks_pause_origin() {
+        let from_pause = Modal::opened_settings(&Modal::Pause, AppState::Playing);
+        assert_eq!(from_pause, Modal::Settings { from_pause: true });
+        assert_eq!(from_pause.back_target(), Some(Modal::Pause));
+
+        let from_menu = Modal::opened_settings(&Modal::None, AppState::MainMenu);
+        assert_eq!(from_menu, Modal::Settings { from_pause: false });
+        assert_eq!(from_menu.back_target(), Some(Modal::None));
+
+        // Boon and Result modals cannot be dismissed by Esc/CloseModal.
+        assert_eq!(Modal::Boon.back_target(), None);
+        assert_eq!(Modal::Result.back_target(), None);
+    }
 }

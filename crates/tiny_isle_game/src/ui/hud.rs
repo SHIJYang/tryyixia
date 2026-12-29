@@ -2,7 +2,8 @@
 
 use bevy::prelude::*;
 
-use tiny_isle_core::{BuildingKind, MillState, TidePhase};
+use tiny_isle_core::boon::{LAST_STAND_CORE_FRACTION, WHITECAP_SECS};
+use tiny_isle_core::{BoonId, BuildingKind, BuildingState, MillState, TidePhase};
 
 use crate::assets::GameAssets;
 use crate::data::{GameData, building_name, building_role, enemy_name};
@@ -15,7 +16,7 @@ use crate::ui::theme::*;
 use crate::world::UiBlocker;
 
 // Text fields are driven by one system through this enum (single Text query).
-#[derive(Component, Clone, Copy, Debug)]
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HudField {
     Wood,
     Pearl,
@@ -24,6 +25,7 @@ pub enum HudField {
     Timer,
     Wave,
     Sub,
+    BuffLine,
     ForecastTitle,
     ForecastBody,
     HornLabel,
@@ -61,6 +63,12 @@ pub struct BuildCard {
 pub struct SpeedButton {
     pub speed: f32,
 }
+/// Marks the bottom-right Ebb Horn button so availability can grey it out.
+#[derive(Component)]
+pub struct HornButton;
+/// Marks the bottom-right Call Tide button so availability can grey it out.
+#[derive(Component)]
+pub struct CallTideButton;
 #[derive(Component)]
 pub struct InspectorRoot;
 #[derive(Component)]
@@ -466,6 +474,17 @@ pub fn spawn_hud(commands: &mut Commands, assets: &GameAssets) {
         C_MUTED,
         false,
     );
+    let buff_line = field_text(
+        commands,
+        tide_panel,
+        assets,
+        HudField::BuffLine,
+        "",
+        12.0,
+        C_GOLD,
+        false,
+    );
+    commands.entity(buff_line).insert(Visibility::Hidden);
 
     // ---------------- Top-right controls & forecast ----------------
     let ctrl = spawn_panel(
@@ -703,7 +722,7 @@ pub fn spawn_hud(commands: &mut Commands, assets: &GameAssets) {
         None,
         false,
     );
-    let (_, horn_text) = spawn_button_ex(
+    let (horn_btn, horn_text) = spawn_button_ex(
         commands,
         ability_panel,
         assets,
@@ -715,8 +734,9 @@ pub fn spawn_hud(commands: &mut Commands, assets: &GameAssets) {
         19.0,
         true,
     );
+    commands.entity(horn_btn).insert(HornButton);
     commands.entity(horn_text).insert(HudField::HornLabel);
-    let (_, tide_text) = spawn_button_ex(
+    let (tide_btn, tide_text) = spawn_button_ex(
         commands,
         ability_panel,
         assets,
@@ -728,6 +748,7 @@ pub fn spawn_hud(commands: &mut Commands, assets: &GameAssets) {
         19.0,
         true,
     );
+    commands.entity(tide_btn).insert(CallTideButton);
     commands.entity(tide_text).insert(HudField::CallTideLabel);
 
     // ---------------- Banner & toasts ----------------
@@ -736,7 +757,8 @@ pub fn spawn_hud(commands: &mut Commands, assets: &GameAssets) {
         Some(root),
         Node {
             position_type: PositionType::Absolute,
-            top: px(106),
+            // Leaves room for the top-center buff line when it is visible.
+            top: px(118),
             left: percent(50),
             margin: UiRect::left(px(-310)),
             width: px(620),
@@ -802,12 +824,83 @@ pub fn spawn_hud(commands: &mut Commands, assets: &GameAssets) {
 // Text updates (one query over all HudField texts)
 // ---------------------------------------------------------------------------
 
+fn qv(value: f32, scale: f32) -> i64 {
+    (value * scale).round() as i64
+}
+
+fn stamp_pair(a: i64, b: i64) -> u64 {
+    (a as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ (b as u64).rotate_left(29)
+}
+
+fn cache_stamp(cache: &[(HudField, u64)], field: HudField) -> Option<u64> {
+    cache
+        .iter()
+        .find(|(cached, _)| *cached == field)
+        .map(|(_, stamp)| *stamp)
+}
+
+fn cache_store(cache: &mut Vec<(HudField, u64)>, field: HudField, stamp: u64) {
+    if let Some(entry) = cache.iter_mut().find(|(cached, _)| *cached == field) {
+        entry.1 = stamp;
+    } else {
+        cache.push((field, stamp));
+    }
+}
+
+/// Active conditional boon effects shown in the top-center buff line.
+#[must_use]
+pub fn active_buff_summary(sim: &tiny_isle_core::Sim) -> String {
+    let mut parts: Vec<String> = Vec::new();
+    if sim.phase == TidePhase::Peak && sim.has_boon(BoonId::TideResonance) {
+        let pct = sim.boon_value(BoonId::TideResonance).unwrap_or(0.0) * 100.0;
+        parts.push(format!("潮汐共鸣 +{pct:.0}% 攻速"));
+    }
+    if sim.phase == TidePhase::Rise
+        && sim.rise_elapsed <= WHITECAP_SECS
+        && sim.has_boon(BoonId::WhitecapTempo)
+    {
+        let pct = sim.boon_value(BoonId::WhitecapTempo).unwrap_or(0.0) * 100.0;
+        let left = (WHITECAP_SECS - sim.rise_elapsed).max(0.0);
+        parts.push(format!("白浪先机 +{pct:.0}% 攻速 {left:.1}s"));
+    }
+    if sim.core_max_hp > 0.0
+        && sim.core_hp / sim.core_max_hp < LAST_STAND_CORE_FRACTION
+        && sim.has_boon(BoonId::LastStand)
+    {
+        let pct = sim.boon_value(BoonId::LastStand).unwrap_or(0.0) * 100.0;
+        parts.push(format!("背水一战 +{pct:.0}% 塔伤"));
+    }
+    parts.join(" · ")
+}
+
+fn buff_line_stamp(sim: &tiny_isle_core::Sim) -> u64 {
+    let res = sim.phase == TidePhase::Peak && sim.has_boon(BoonId::TideResonance);
+    let last = sim.core_max_hp > 0.0
+        && sim.core_hp / sim.core_max_hp < LAST_STAND_CORE_FRACTION
+        && sim.has_boon(BoonId::LastStand);
+    let tempo_tenths = if sim.phase == TidePhase::Rise
+        && sim.rise_elapsed <= WHITECAP_SECS
+        && sim.has_boon(BoonId::WhitecapTempo)
+    {
+        ((WHITECAP_SECS - sim.rise_elapsed).max(0.0) * 10.0).round() as i64
+    } else {
+        -1
+    };
+    stamp_pair((i64::from(res) << 1) | i64::from(last), tempo_tenths)
+}
+
+/// Updates every HUD text only when its displayed content actually changes.
+///
+/// Each field computes a cheap numeric stamp first; formatting/layout is skipped
+/// while the stamp matches the cached value, avoiding per-frame string allocation
+/// and Parley re-layout on a steady HUD.
 pub fn update_hud_fields(
     session: Option<Res<GameSession>>,
     data: Res<GameData>,
     profile: Res<ProfileState>,
     screen: Res<ScreenState>,
-    mut fields: Query<(&HudField, &mut Text, &mut TextColor)>,
+    mut fields: Query<(&HudField, &mut Text, &mut TextColor, &mut Visibility)>,
+    mut cache: Local<Vec<(HudField, u64)>>,
 ) {
     let Some(session) = session else { return };
     let sim = &session.sim;
@@ -815,25 +908,45 @@ pub fn update_hud_fields(
     let peak = sim.current_peak();
     let eps = sim.balance.tide.flood_eps;
 
-    for (field, mut text, mut color) in &mut fields {
-        match *field {
+    for (field_ref, mut text, mut color, mut vis) in &mut fields {
+        let field = *field_ref;
+        match field {
             HudField::Wood => {
+                let stamp = stamp_pair(qv(sim.wood.floor(), 1.0), qv(w_rate, 10.0));
+                if cache_stamp(&cache, field) == Some(stamp) {
+                    continue;
+                }
                 text.0 = format!("木材 {:.0}（+{:.1}/秒）", sim.wood.floor(), w_rate);
                 color.0 = C_TEXT;
+                cache_store(&mut cache, field, stamp);
             }
             HudField::Pearl => {
+                let stamp = stamp_pair(qv(sim.pearls.floor(), 1.0), qv(p_rate, 100.0));
+                if cache_stamp(&cache, field) == Some(stamp) {
+                    continue;
+                }
                 text.0 = format!("潮珠 {:.0}（+{:.2}/秒）", sim.pearls.floor(), p_rate);
                 color.0 = C_TEXT;
+                cache_store(&mut cache, field, stamp);
             }
             HudField::CoreText => {
+                let low = sim.core_hp / sim.core_max_hp < 0.35;
+                let stamp = stamp_pair(
+                    sim.core_hp.ceil() as i64,
+                    qv(sim.core_max_hp, 1.0) + if low { 1_000_000 } else { 0 },
+                );
+                if cache_stamp(&cache, field) == Some(stamp) {
+                    continue;
+                }
                 text.0 = format!("{:.0} / {:.0}", sim.core_hp.ceil(), sim.core_max_hp);
-                color.0 = if sim.core_hp / sim.core_max_hp < 0.35 {
-                    C_CORAL
-                } else {
-                    C_TEXT
-                };
+                color.0 = if low { C_CORAL } else { C_TEXT };
+                cache_store(&mut cache, field, stamp);
             }
             HudField::Phase => {
+                let stamp = sim.phase as u8 as i64;
+                if cache_stamp(&cache, field) == Some(stamp as u64) {
+                    continue;
+                }
                 let (label, col) = match sim.phase {
                     TidePhase::Low => ("低潮 · 可建造", C_TEAL),
                     TidePhase::Rise => ("涨潮 · 海怪登陆", C_GOLD),
@@ -842,40 +955,100 @@ pub fn update_hud_fields(
                 };
                 text.0 = label.to_string();
                 color.0 = col;
+                cache_store(&mut cache, field, stamp as u64);
             }
             HudField::Timer => {
-                text.0 = if sim.outcome.is_some() {
-                    "已结束".to_string()
+                let mode: i64 = if sim.outcome.is_some() {
+                    0
                 } else if sim.awaiting_boon {
-                    "选择馈赠".to_string()
+                    1
                 } else if sim.horn_remaining > 0.0 && sim.phase != TidePhase::Low {
-                    format!("号角退潮 {:.1}s", sim.horn_remaining)
+                    2
                 } else {
-                    format!("{:.1} 秒", sim.phase_timer.max(0.0))
+                    3
+                };
+                let quant = match mode {
+                    2 => qv(sim.horn_remaining, 10.0),
+                    3 => qv(sim.phase_timer.max(0.0), 10.0),
+                    _ => 0,
+                };
+                let stamp = stamp_pair(mode, quant);
+                if cache_stamp(&cache, field) == Some(stamp) {
+                    continue;
+                }
+                text.0 = match mode {
+                    0 => "已结束".to_string(),
+                    1 => "选择馈赠".to_string(),
+                    2 => format!("号角退潮 {:.1}s", sim.horn_remaining),
+                    _ => format!("{:.1} 秒", sim.phase_timer.max(0.0)),
                 };
                 color.0 = C_TEXT;
+                cache_store(&mut cache, field, stamp);
             }
             HudField::Wave => {
-                text.0 = match sim.total_waves() {
+                let (cur, total) = (sim.wave_number() as i64, sim.total_waves());
+                let stamp = stamp_pair(cur, total.map_or(1_000_000, |n| n as i64));
+                if cache_stamp(&cache, field) == Some(stamp) {
+                    continue;
+                }
+                text.0 = match total {
                     Some(n) => format!("第 {} / {} 潮", sim.wave_number(), n),
                     None => format!("无尽 · 第 {} 潮", sim.wave_number()),
                 };
                 color.0 = C_TEXT;
+                cache_store(&mut cache, field, stamp);
             }
             HudField::Sub => {
+                // Stamp first; only scan the 91 tiles when the displayed wave/water
+                // (and therefore the predicted flood count) can have changed.
+                let stamp = stamp_pair(
+                    qv(sim.water, 100.0),
+                    stamp_pair(qv(peak, 100.0), sim.wave_index as i64) as i64,
+                );
+                if cache_stamp(&cache, field) == Some(stamp) {
+                    continue;
+                }
                 let flood = sim
                     .map
                     .tiles
                     .iter()
                     .filter(|t| !t.is_center && t.elevation < peak + eps)
-                    .count();
+                    .count() as i64;
                 text.0 = format!(
                     "水位 {:.2} · 高潮线 {:.2} · 预计淹没 {} 格",
                     sim.water, peak, flood
                 );
                 color.0 = C_MUTED;
+                cache_store(&mut cache, field, stamp);
+            }
+            HudField::BuffLine => {
+                let stamp = buff_line_stamp(sim);
+                if cache_stamp(&cache, field) == Some(stamp) {
+                    continue;
+                }
+                let summary = active_buff_summary(sim);
+                let has_buff = !summary.is_empty();
+                if text.0 != summary {
+                    text.0 = summary;
+                }
+                if color.0 != C_GOLD {
+                    color.0 = C_GOLD;
+                }
+                let desired = if has_buff {
+                    Visibility::Visible
+                } else {
+                    Visibility::Hidden
+                };
+                if *vis != desired {
+                    *vis = desired;
+                }
+                cache_store(&mut cache, field, stamp);
             }
             HudField::ForecastTitle => {
+                let stamp = i64::from(sim.phase == TidePhase::Low);
+                if cache_stamp(&cache, field) == Some(stamp as u64) {
+                    continue;
+                }
                 text.0 = if sim.phase == TidePhase::Low {
                     "下一潮预报"
                 } else {
@@ -883,16 +1056,31 @@ pub fn update_hud_fields(
                 }
                 .to_string();
                 color.0 = C_GOLD;
+                cache_store(&mut cache, field, stamp as u64);
             }
             HudField::ForecastBody => {
+                let mut stamp = stamp_pair(
+                    sim.wave_index as i64,
+                    stamp_pair(sim.phase as u8 as i64, sim.wave_remaining() as i64) as i64,
+                );
+                stamp = stamp_pair(
+                    stamp as i64,
+                    (sim.wave_total_spawns() as i64)
+                        ^ (i64::from(sim.endless) << 50)
+                        ^ (i64::from(sim.awaiting_boon) << 51)
+                        ^ (i64::from(sim.outcome.is_some()) << 52),
+                );
+                if cache_stamp(&cache, field) == Some(stamp) {
+                    continue;
+                }
                 let wave = sim.current_wave();
-                let mut s = String::new();
                 let flood = sim
                     .map
                     .tiles
                     .iter()
                     .filter(|t| !t.is_center && t.elevation < wave.peak + eps)
-                    .count();
+                    .count() as i64;
+                let mut s = String::new();
                 s.push_str(&format!("高潮线 {:.2} · 将淹没 {} 格\n", wave.peak, flood));
                 let mut by_kind: Vec<(tiny_isle_core::EnemyKind, u32)> = Vec::new();
                 for g in &wave.groups {
@@ -902,8 +1090,21 @@ pub fn update_hud_fields(
                         by_kind.push((g.enemy, g.count));
                     }
                 }
+                let wave_idx = sim.wave_index as usize;
+                let campaign_waves = &sim.chapter.waves;
                 for (kind, count) in &by_kind {
-                    s.push_str(&format!("· {} ×{}\n", enemy_name(*kind), count));
+                    // Telegraph the wave in which a species first appears.
+                    let is_new = !sim.endless
+                        && wave_idx < campaign_waves.len()
+                        && !campaign_waves[..wave_idx]
+                            .iter()
+                            .any(|w| w.groups.iter().any(|g| g.enemy == *kind));
+                    s.push_str(&format!(
+                        "· {} ×{}{}\n",
+                        enemy_name(*kind),
+                        count,
+                        if is_new { "（新）" } else { "" }
+                    ));
                 }
                 let mut channels: Vec<u8> = wave.groups.iter().map(|g| g.channel).collect();
                 channels.sort_unstable();
@@ -922,8 +1123,19 @@ pub fn update_hud_fields(
                 }
                 text.0 = s;
                 color.0 = C_TEXT;
+                cache_store(&mut cache, field, stamp);
             }
             HudField::HornLabel => {
+                let mode: i64 = if sim.horn_cooldown > 0.01 {
+                    1000 + sim.horn_cooldown.ceil() as i64
+                } else if sim.phase == TidePhase::Low {
+                    0
+                } else {
+                    1
+                };
+                if cache_stamp(&cache, field) == Some(mode as u64) {
+                    continue;
+                }
                 text.0 = if sim.horn_cooldown > 0.01 {
                     format!("号角冷却 {:.0}s [B]", sim.horn_cooldown.ceil())
                 } else if sim.phase == TidePhase::Low {
@@ -936,16 +1148,22 @@ pub fn update_hud_fields(
                 } else {
                     C_TEXT
                 };
+                cache_store(&mut cache, field, mode as u64);
             }
             HudField::CallTideLabel => {
-                text.0 = match sim.phase {
-                    TidePhase::Low if !sim.awaiting_boon => {
-                        let bonus = (sim.phase_timer
-                            / sim.balance.early_call_secs_per_wood.max(0.01))
+                let bonus = if sim.phase == TidePhase::Low && !sim.awaiting_boon {
+                    (sim.phase_timer / sim.balance.early_call_secs_per_wood.max(0.01))
                         .floor()
-                        .clamp(0.0, sim.balance.early_call_max_wood);
-                        format!("迎潮 [Enter] +{bonus:.0}木")
-                    }
+                        .clamp(0.0, sim.balance.early_call_max_wood) as i64
+                } else {
+                    -1
+                };
+                let stamp = stamp_pair(sim.phase as u8 as i64, bonus);
+                if cache_stamp(&cache, field) == Some(stamp) {
+                    continue;
+                }
+                text.0 = match sim.phase {
+                    TidePhase::Low if !sim.awaiting_boon => format!("迎潮 [Enter] +{bonus}木"),
                     TidePhase::Rise => "涨潮中…".to_string(),
                     TidePhase::Peak => "高潮死守".to_string(),
                     TidePhase::Fall => "退潮中…".to_string(),
@@ -956,60 +1174,87 @@ pub fn update_hud_fields(
                 } else {
                     C_MUTED
                 };
+                cache_store(&mut cache, field, stamp);
             }
             HudField::BannerTitle => {
                 if let Some(b) = &session.banner {
-                    text.0 = b.text.clone();
-                    color.0 = b.color;
-                } else {
+                    if text.0 != b.text {
+                        text.0 = b.text.clone();
+                    }
+                    if color.0 != b.color {
+                        color.0 = b.color;
+                    }
+                } else if !text.0.is_empty() {
                     text.0.clear();
                 }
             }
             HudField::BannerSub => {
-                text.0 = session
-                    .banner
-                    .as_ref()
-                    .map(|b| b.sub.clone())
-                    .unwrap_or_default();
-                color.0 = C_TEXT;
+                let desired = session.banner.as_ref().map_or("", |b| b.sub.as_str());
+                if text.0 != desired {
+                    text.0 = desired.to_string();
+                }
+                if color.0 != C_TEXT {
+                    color.0 = C_TEXT;
+                }
             }
             HudField::Toasts => {
-                let lines: Vec<String> = session
-                    .toasts
-                    .iter()
-                    .rev()
-                    .take(4)
-                    .map(|t| t.text.clone())
-                    .collect();
-                text.0 = lines.join("\n");
-                color.0 = C_TEXT;
+                let desired = if session.toasts.is_empty() {
+                    String::new()
+                } else {
+                    session
+                        .toasts
+                        .iter()
+                        .rev()
+                        .take(4)
+                        .map(|t| t.text.as_str())
+                        .collect::<Vec<_>>()
+                        .join("\n")
+                };
+                if text.0 != desired {
+                    text.0 = desired;
+                }
+                if color.0 != C_TEXT {
+                    color.0 = C_TEXT;
+                }
             }
             HudField::CardCost(kind) => {
                 let def = data.balance.building(kind);
+                let affordable =
+                    sim.wood + 1e-3 >= def.cost.wood && sim.pearls + 1e-3 >= def.cost.pearls;
+                let stamp = u64::from(affordable);
+                if cache_stamp(&cache, field) == Some(stamp) {
+                    continue;
+                }
                 text.0 = fmt_cost(def.cost.wood, def.cost.pearls);
-                color.0 =
-                    if sim.wood + 1e-3 >= def.cost.wood && sim.pearls + 1e-3 >= def.cost.pearls {
-                        C_GOLD
-                    } else {
-                        C_CORAL
-                    };
+                color.0 = if affordable { C_GOLD } else { C_CORAL };
+                cache_store(&mut cache, field, stamp);
             }
             HudField::CardStatus(kind) => {
                 let def = data.balance.building(kind);
                 let affordable =
                     sim.wood + 1e-3 >= def.cost.wood && sim.pearls + 1e-3 >= def.cost.pearls;
-                let (s, c) = if !affordable {
+                let is_low = sim.phase == TidePhase::Low;
+                let stamp = u64::from(affordable) | (u64::from(is_low) << 1);
+                if cache_stamp(&cache, field) == Some(stamp) {
+                    continue;
+                }
+                let (label, col) = if !affordable {
                     ("资源不足", C_DIM)
-                } else if sim.phase != TidePhase::Low {
-                    ("退潮后可建", C_MUTED)
+                } else if !is_low {
+                    ("需干燥地块", C_MUTED)
                 } else {
                     ("可建造", C_TEAL)
                 };
-                text.0 = s.to_string();
-                color.0 = c;
+                text.0 = label.to_string();
+                color.0 = col;
+                cache_store(&mut cache, field, stamp);
             }
             HudField::TutorialBody => {
                 let step = session.tutorial_step;
+                let stamp = u64::from(step);
+                if cache_stamp(&cache, field) == Some(stamp) {
+                    continue;
+                }
                 let steps = [
                     ("① 点击发光的潮珠贝或漂流木", 0u8),
                     ("② 建造任意 2 座建筑", 1),
@@ -1031,6 +1276,7 @@ pub fn update_hud_fields(
                 );
                 text.0 = out;
                 color.0 = C_TEXT;
+                cache_store(&mut cache, field, stamp);
             }
         }
     }
@@ -1043,6 +1289,7 @@ pub fn update_hud_fields(
 
 pub fn update_hud_bars(
     session: Option<Res<GameSession>>,
+    mut cache: Local<Option<[f32; 3]>>,
     mut q_core: Query<
         &mut Node,
         (
@@ -1070,53 +1317,56 @@ pub fn update_hud_bars(
 ) {
     let Some(session) = session else { return };
     let sim = &session.sim;
-    if let Ok(mut n) = q_core.single_mut() {
-        n.width = percent((sim.core_hp / sim.core_max_hp.max(1.0) * 100.0).clamp(0.0, 100.0));
+    let mut prev = cache.unwrap_or([-1.0; 3]);
+    let core = (sim.core_hp / sim.core_max_hp.max(1.0) * 100.0).clamp(0.0, 100.0);
+    if (core - prev[0]).abs() > 0.01 {
+        if let Ok(mut n) = q_core.single_mut() {
+            n.width = percent(core);
+            prev[0] = core;
+        }
     }
-    if let Ok(mut n) = q_tide.single_mut() {
-        n.width = percent((sim.water / 1.05 * 100.0).clamp(0.0, 100.0));
+    let tide = (sim.water / 1.05 * 100.0).clamp(0.0, 100.0);
+    if (tide - prev[1]).abs() > 0.01 {
+        if let Ok(mut n) = q_tide.single_mut() {
+            n.width = percent(tide);
+            prev[1] = tide;
+        }
     }
-    if let Ok(mut n) = q_peak.single_mut() {
-        n.left = percent((sim.current_peak() / 1.05 * 100.0).clamp(0.0, 100.0));
+    let peak_x = (sim.current_peak() / 1.05 * 100.0).clamp(0.0, 100.0);
+    if (peak_x - prev[2]).abs() > 0.01 {
+        if let Ok(mut n) = q_peak.single_mut() {
+            n.left = percent(peak_x);
+            prev[2] = peak_x;
+        }
     }
+    *cache = Some(prev);
 }
 
-#[allow(clippy::type_complexity)]
+/// Screen-flash opacity after the accessibility "减弱闪烁" setting.
+#[must_use]
+pub fn flash_alpha(base: f32, reduce_flash: bool) -> f32 {
+    let scale = if reduce_flash { 0.35 } else { 1.0 };
+    (base * scale).clamp(0.0, 0.45)
+}
+
 pub fn update_hud_colors(
     session: Option<Res<GameSession>>,
-    mut flashes: Query<(&FlashOverlay, &mut BackgroundColor), Without<BuildCard>>,
-    mut cards: Query<
-        (&BuildCard, &mut BackgroundColor, &mut BorderColor),
-        (Without<FlashOverlay>, Without<SpeedButton>),
-    >,
-    mut speed_btns: Query<
-        (&SpeedButton, &mut BackgroundColor, &mut BorderColor),
-        (Without<FlashOverlay>, Without<BuildCard>),
-    >,
+    profile: Res<ProfileState>,
+    mut flashes: Query<(&FlashOverlay, &mut BackgroundColor)>,
 ) {
     let Some(session) = session else { return };
+    let reduce_flash = profile.profile.settings.reduce_flash;
     for (flash, mut bg) in &mut flashes {
         let c = flash.color.to_srgba();
-        let a = if c.red > 0.8 && c.green < 0.3 {
+        let base = if c.red > 0.8 && c.green < 0.3 {
             session.flash_red * 0.32
         } else {
             session.flash_gold * 0.18
         };
-        bg.0 = Color::srgba(c.red, c.green, c.blue, a.clamp(0.0, 0.45));
-    }
-    // This system runs *after* update_button_styles: only override the selected
-    // build card / active speed button, leaving hover/pressed styles intact for
-    // everything else.
-    for (card, mut bg, mut border) in &mut cards {
-        if session.build_mode == Some(card.kind) {
-            bg.0 = Color::srgba(0.15, 0.33, 0.31, 0.98);
-            border.set_all(C_GOLD);
-        }
-    }
-    for (speed_btn, mut bg, mut border) in &mut speed_btns {
-        if (session.speed - speed_btn.speed).abs() < 0.01 {
-            bg.0 = Color::srgba(0.16, 0.42, 0.40, 0.95);
-            border.set_all(C_GOLD);
+        let a = flash_alpha(base, reduce_flash);
+        let col = Color::srgba(c.red, c.green, c.blue, a);
+        if bg.0 != col {
+            bg.0 = col;
         }
     }
 }
@@ -1124,6 +1374,20 @@ pub fn update_hud_colors(
 // ---------------------------------------------------------------------------
 // Dynamic panels: boon chips, tutorial visibility, inspector
 // ---------------------------------------------------------------------------
+
+type InspectorKey = (
+    Option<u32>,
+    Option<tiny_isle_core::Hex>,
+    Option<BuildingKind>,
+    TidePhase,
+    usize,
+    i32,
+    u8,
+    bool,
+    i32,
+    i32,
+    u32,
+);
 
 #[allow(clippy::too_many_arguments)]
 pub fn update_hud_dynamic(
@@ -1138,15 +1402,17 @@ pub fn update_hud_dynamic(
     runtime: Option<Res<HudRuntime>>,
     inspector_q: Query<Entity, With<InspectorRoot>>,
     boon_q: Query<Entity, With<BoonChipsRoot>>,
-    mut last_key: Local<String>,
+    mut tutorial_vis: Query<&mut Visibility>,
+    mut last_key: Local<Option<InspectorKey>>,
 ) {
     let Some(session) = session else { return };
     let Some(mut vis) = vis else { return };
     let sim = &session.sim;
 
     // Boon chips.
-    if vis.boons_seen != sim.boons.len() {
-        vis.boons_seen = sim.boons.len();
+    if vis.boons_seen != Some(sim.boons.len()) {
+        vis.boons_seen = Some(sim.boons.len());
+        debug!("boon chips rebuilt count={}", sim.boons.len());
         if let Ok(root) = boon_q.single() {
             commands.entity(root).despawn_children();
             if sim.boons.is_empty() {
@@ -1198,12 +1464,18 @@ pub fn update_hud_dynamic(
         && !screen.tutorial_dismissed
         && profile.profile.settings.tutorial_hints;
     if let Some(rt) = runtime.as_deref() {
-        let vis_comp = if show_tut {
+        let desired = if show_tut {
             Visibility::Visible
         } else {
             Visibility::Hidden
         };
-        commands.entity(rt.tutorial_panel).insert(vis_comp);
+        // Direct query write, change-gated: avoids queueing a Commands::insert
+        // (and dirtying the archetype) every frame when visibility is steady.
+        if let Ok(mut vis) = tutorial_vis.get_mut(rt.tutorial_panel) {
+            if *vis != desired {
+                *vis = desired;
+            }
+        }
     }
 
     // Inspector rebuild key.
@@ -1224,10 +1496,22 @@ pub fn update_hud_dynamic(
         if sim.warden_aura_active(b) {
             bits |= 8;
         }
+        if matches!(
+            sim.peak_building_state(b),
+            BuildingState::Flooded | BuildingState::Swamped
+        ) {
+            bits |= 16;
+        }
+        if b.kind == BuildingKind::TideMill {
+            match sim.peak_mill_state(b) {
+                MillState::Tidal => bits |= 32,
+                MillState::Flooded => bits |= 64,
+                MillState::Low => {}
+            }
+        }
         bits
     });
-    let key = format!(
-        "{:?}|{:?}|{:?}|{:?}|{}|{}|{}|{}|{}|{}",
+    let key: InspectorKey = (
         session.selected_building,
         session.selected_tile,
         session.build_mode,
@@ -1238,9 +1522,10 @@ pub fn update_hud_dynamic(
         sim.phase == TidePhase::Low,
         sim.wood.floor() as i32 / 4,
         sim.pearls.floor() as i32 / 4,
+        sim.wave_index,
     );
-    if *last_key != key || session.inspector_dirty || hud_dirty.rebuild_inspector {
-        *last_key = key;
+    if *last_key != Some(key) || session.inspector_dirty || hud_dirty.rebuild_inspector {
+        *last_key = Some(key);
         if let Ok(root) = inspector_q.single() {
             commands.entity(root).despawn_children();
             build_inspector(&mut commands, root, &assets, &data, &session);
@@ -1291,7 +1576,7 @@ fn build_inspector(
         );
         let tip = match kind {
             BuildingKind::TideMill => {
-                "潮汐甜区：地面会被淹、但脚架仍露出水面的低地。\n琥珀色地块 = 下次高潮会淹没。"
+                "潮汐甜区：地面被淹、脚架干燥 → 产量翻倍。\n青色 = 甜区 · 琥珀色 = 会被淹。"
             }
             BuildingKind::Warden => {
                 "镇潮灯以光环保护周围其他建筑；自身被淹则失效，且不能被别的灯保护。"
@@ -1395,6 +1680,30 @@ fn build_inspector(
             C_MUTED,
             false,
         );
+        let (peak_text, peak_color) = match b.kind {
+            BuildingKind::TideMill => match sim.peak_mill_state(b) {
+                MillState::Tidal => ("下次高潮：潮汐运转（产量翻倍）".to_string(), C_GOLD),
+                MillState::Low => ("下次高潮：低潮待机（可垫高进入甜区）".to_string(), C_MUTED),
+                MillState::Flooded => {
+                    ("下次高潮：会被淹！按 R 垫高或靠镇潮灯".to_string(), C_CORAL)
+                }
+            },
+            BuildingKind::Warden => match sim.peak_building_state(b) {
+                BuildingState::Active => ("下次高潮：光环有效".to_string(), C_TEAL),
+                _ => ("下次高潮：会被淹！光环将失效".to_string(), C_CORAL),
+            },
+            _ => match sim.peak_building_state(b) {
+                BuildingState::Flooded | BuildingState::Swamped => {
+                    ("下次高潮：会被淹！按 R 垫高或靠镇潮灯".to_string(), C_CORAL)
+                }
+                BuildingState::Active => {
+                    let margin =
+                        sim.peak_dry_height(b) - (sim.current_peak() + sim.balance.tide.flood_eps);
+                    (format!("下次高潮：安全（余量 +{margin:.2}）"), C_TEAL)
+                }
+            },
+        };
+        spawn_text(commands, root, assets, peak_text, 12.0, peak_color, false);
         match b.kind {
             BuildingKind::Shed => {
                 spawn_text(
@@ -1497,13 +1806,18 @@ fn build_inspector(
             spawn_text(commands, row1, assets, "已满级", 12.5, C_DIM, false);
         }
         if let Some(cost) = sim.next_raise_cost(b) {
+            let ok = sim.wood + 1e-3 >= cost.wood && sim.pearls + 1e-3 >= cost.pearls;
             spawn_button(
                 commands,
                 row1,
                 assets,
                 &format!("垫高 {}木 {}珠", cost.wood.round(), cost.pearls.round()),
                 UiAction::RaiseSelected,
-                BtnStyle::Secondary,
+                if ok {
+                    BtnStyle::Secondary
+                } else {
+                    BtnStyle::Ghost
+                },
                 130.0,
                 31.0,
                 12.5,
@@ -1695,7 +2009,7 @@ fn build_inspector(
         commands,
         root,
         assets,
-        "点击地块或建筑查看详情 · F1 打开完整帮助",
+        "点击地块/建筑查看详情 · 低潮点击岛心或按 C 修补信标（15木 8珠） · F1 完整帮助",
         11.5,
         C_DIM,
         false,
@@ -1741,4 +2055,94 @@ pub fn cleanup_playing_ui(commands: &mut Commands, roots: &Query<Entity, With<Hu
     }
     commands.remove_resource::<HudRuntime>();
     commands.insert_resource(UpgradePrompts::default());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hud_stamp_cache_only_changes_on_new_values() {
+        let mut cache: Vec<(HudField, u64)> = Vec::new();
+        let stamp_a = stamp_pair(qv(12.0, 1.0), qv(1.44, 10.0));
+        assert_eq!(cache_stamp(&cache, HudField::Wood), None);
+        cache_store(&mut cache, HudField::Wood, stamp_a);
+        assert_eq!(cache_stamp(&cache, HudField::Wood), Some(stamp_a));
+        // Same displayed values map to the same stamp (no text rebuild).
+        assert_eq!(stamp_pair(qv(12.0, 1.0), qv(1.44, 10.0)), stamp_a);
+        // A changed resource value updates the stamp for that field only.
+        let stamp_b = stamp_pair(qv(13.0, 1.0), qv(1.44, 10.0));
+        assert_ne!(stamp_a, stamp_b);
+        cache_store(&mut cache, HudField::Wood, stamp_b);
+        assert_eq!(cache_stamp(&cache, HudField::Wood), Some(stamp_b));
+        assert_eq!(cache_stamp(&cache, HudField::Pearl), None);
+        // Quantization ignores sub-display-precision jitter.
+        assert_eq!(qv(1.44, 10.0), qv(1.441, 10.0));
+    }
+
+    #[test]
+    fn reduce_flash_scales_overlay_alpha_and_respects_cap() {
+        assert!((flash_alpha(0.32, false) - 0.32).abs() < 1e-6);
+        assert!((flash_alpha(0.32, true) - 0.112).abs() < 1e-5);
+        // Even a deep pulse stays under the 0.45 overlay cap.
+        assert_eq!(flash_alpha(2.0, false), 0.45);
+        assert!(flash_alpha(0.32, true) < flash_alpha(0.32, false));
+    }
+
+    #[test]
+    fn inspector_key_tuple_changes_with_selection_and_resources() {
+        let base: InspectorKey = (
+            Some(1),
+            None,
+            None,
+            TidePhase::Low,
+            0,
+            100,
+            0,
+            true,
+            2,
+            3,
+            0,
+        );
+        let mut changed = base;
+        changed.6 = 1; // status bits (dry / warden / mill state)
+        assert_ne!(base, changed);
+        let mut selected = base;
+        selected.0 = Some(2);
+        assert_ne!(base, selected);
+        let mut next_wave = base;
+        next_wave.10 = 3;
+        assert_ne!(base, next_wave);
+    }
+
+    #[test]
+    fn active_buff_summary_reports_conditional_boons() {
+        let balance =
+            tiny_isle_core::parse_balance(include_str!("../../../../assets/data/balance.ron"))
+                .unwrap();
+        let chapters =
+            tiny_isle_core::parse_chapters(include_str!("../../../../assets/data/chapters.ron"))
+                .unwrap();
+        let mut sim =
+            tiny_isle_core::Sim::new(&balance, &chapters.chapters[0], "standard", false, 1)
+                .unwrap();
+        assert_eq!(active_buff_summary(&sim), "");
+        sim.boons = vec![
+            BoonId::TideResonance,
+            BoonId::WhitecapTempo,
+            BoonId::LastStand,
+        ];
+        sim.phase = TidePhase::Peak;
+        assert!(active_buff_summary(&sim).contains("潮汐共鸣"));
+        sim.phase = TidePhase::Rise;
+        sim.rise_elapsed = 1.0;
+        let tempo = active_buff_summary(&sim);
+        assert!(
+            tempo.contains("白浪先机") && tempo.contains("2.0s"),
+            "{tempo}"
+        );
+        sim.phase = TidePhase::Fall;
+        sim.core_hp = sim.core_max_hp * 0.3;
+        assert!(active_buff_summary(&sim).contains("背水一战"));
+    }
 }

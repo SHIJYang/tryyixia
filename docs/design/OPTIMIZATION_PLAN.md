@@ -93,7 +93,7 @@
 1. 第一轮激进加量（各章 2–4 波也一起加）导致第 3 波崩盘（5 个建筑、2 座塔面对 27+ 敌群），确认**前 4 波不能大改**。
 2. 保留前 4 波原曲线，主加上调 **第 5–8 波** 敌群数量与配比（见 `gen_chapters_ron.py` 与 `chapters.ron`）：
    - 翠汐湾：w5 24蟹/6卫/8母/3祭，w6 32/8/10/4，w7 40/11/14/5，w8 36/10/12/4 + 1 Boss。
-   - 赤礁环：w5 24/6/8/3，w6 30/8/10/4，w7 36/10/12/5，w8 34/10/12/4 + 2 Boss。
+   - 赤礁环：w5 24/6/8/3，w6 36/8/10/4，w7 36/10/12/5，w8 34/10/12/4 + 2 Boss（w6 于 2026-12-29 压力曲线复核时由 30 调为 36 只潮蟹，见 §9）。
    - 霜雾屿：w5 26/7/9/3，w6 32/8/10/4，w7 38/11/12/5，w8 36/12/12/5 + 2 Boss。
    - 汇总：第 5–8 波总量约 2–3 倍于旧版；生成器 `mix()` 自动把大群拆到 4 条潮道并排进 24 s 涨潮+高潮窗口。
 3. 严酷难度从 ×1.18 HP / ×1.06 速度 / ×1.15 开局 / ×1.15 赏金 调整为 **×1.44 HP / ×1.08 速度 / ×1.00 开局 / ×1.10 赏金**（描述同步更新）。试过 ×1.55 以上会断崖式归零，最终取 ×1.44 保留梯度。
@@ -194,3 +194,127 @@
 - 徽标投影到 HUD 面板下方的建筑默认被面板遮挡，需选中建筑后用检查器升级或按 `U`（设计上的分层取舍，避免徽标盖住资源/预报面板）。
 - 徽标只做 CSS 像素级屏幕空间错位，不做 3D 遮挡剔除（被前景建筑挡住的徽标仍会显示在屋顶上方；俯视沙盘下视觉干扰很小）。
 - 徽标 UI 点击已用真实 Win32 鼠标消息验证（后台窗口、不抢前台光标）：读取含 1 座拾木棚的 `run.ron` 后点击屋顶徽标投影点，日志 `upgrade badge click building=6 ok=true level=2`；物理鼠标外设与 3D 前景遮挡剔除仍不在自动化覆盖范围。
+
+---
+
+## 9. 追加（2026-12-29）：仓库技能驱动的 P0–P2 质量/可访问性/性能优化
+
+按仓库内 `.opencode/skills/` 的 9 个游戏/Bevy 技能（`bevy-ecs`、`tower-defense`、`game-ui-ux`、`game-feel`、`game-visuals`、`performance-optimization`、`shader-programming` 等）审阅后，全量实施 P0–P2（Blender 系列技能因资产走 Sculta 管线未运行）。详细数据见 [../PLAYTEST.md](../PLAYTEST.md)、[../PERF.md](../PERF.md)、[../analysis/td_curve/README.md](../analysis/td_curve/README.md)。
+
+### P0 缺陷修复与基础加固
+
+| 项 | 问题 | 落地 |
+|---|---|---|
+| 镜头震动 | `Settings.camera_shake` 只存储/显示，相机从未读取 | `camera::effective_shake` 在关闭时清零 trauma；开启时按 trauma 附加轻微推镜（`punch`）；单测覆盖 |
+| 弹窗返回栈 | 暂停 → 帮助后 `Esc` 关闭直接回到对局而不是暂停；暂停中 `F1` 无效 | `Modal::Help { from_pause }` + `Modal::opened_help/opened_settings/back_target`；`F1` 在 `None/Pause/Help` 间切换；单测 + 发布版 Win32 探针验证 |
+| WGSL `smoothstep` | `water.wesl` / `sky.wesl` 存在 `edge0 > edge1` 的反向调用（WGSL 未定义） | 改为 `1.0 - smoothstep(0.0, edge1, …)`；截图对比视觉一致 |
+| HUD/提示每帧重建 | 每帧格式化全部 HUD 文本、检查器 `format!` key、徽标 label/Node/UiTransform 全量写入 | 数值 stamp 缓存、`InspectorKey` 元组、徽标 label/宽度缓存与阈值化变更写入、按钮样式颜色变更门控 |
+| 音效叠瀑 | `play_sfx` 无节流，Boss 波密集齐射会堆叠音频实体 | 按 id 最小间隔（45–300 ms，结算/音乐提示不限），单测覆盖 |
+| 无头 ECS 测试 | UI/焦点逻辑缺乏无头验证 | `MinimalPlugins` + 手动 `ButtonInput` 驱动 `keyboard_focus`，验证模态作用域陷阱、隐藏/禁用过滤、焦点重建保留 |
+
+### P1 塔防曲线与新怪提示
+
+- 新增 `tools/td_curve_export.py`：从 `balance.ron` / `chapters.ron` 直接导出 `td_curve_check.py` 规格（珍珠 = 1.5 木等价、鱼叉塔 L1 参考塔 28g/24 DPS、击杀区 4.5/6.0、效率 0.6、时间排序 `count=1` 顺序群组还原四潮道并行出怪、击杀赏金 + 清潮奖励 + 低潮拾取期望值；开局低潮拾取计入 `start_gold`）。三章导出文件在 `docs/analysis/td_curve/`，`--strict` 均为 **0 errors / 0 warnings**。
+- 复核期间：计入开局拾取前霜雾屿被模型误报 8 个 WALL（模型假设第一波前无收入）；计入后全部进带。赤礁环第 6–8 波曾连续低于 0.6 触发 trivial 警告，按技能建议将赤礁环 w6 潮蟹 30→36（生成器 + `chapters.ron`），曲线通过；机器人胜率/平均核心与自动通关结果保持不变（标准 5/5，严酷 80/60/40）。
+- 预报新增 `（新）` 标记：战役中首次出现的海怪种类会标注，无尽模式关闭。
+
+### P2 交互/设置/性能/文档
+
+- **键盘焦点与导航**（`ui/focus.rs`）：方向键/WASD 空间移动、`Tab`/`Shift+Tab` 循环、`Enter`/`Space` 经 `UiQueue` 激活、鼠标悬停同步焦点、模态/界面作用域隔离、隐藏祖先/禁用/`FocusSkip` 过滤、`FocusDefault` 默认焦点（开始航程 / 启航 / 图鉴首标签 / 继续对局）、设置重建后按动作保持焦点、暖白描边+悬停底色样式。`FocusInput.consumed` 防止 `gameplay_input` 同帧重复处理按键。发布版 Win32 探针完整走通「主菜单 → 设置 → 字号 3 档循环 → 减弱闪烁开 → 镜头震动关 → 完成 → 章节选择 → 启航 → 暂停 → 帮助 → 暂停 → 继续 → 暂停 → 帮助 → 确认」，日志与 `profile.ron` 持久化一致。
+- **设置扩展**：`Settings.ui_scale`（1.0 / 1.15 / 1.30）与 `Settings.reduce_flash`；设置弹窗 9 行（行高 44→40）；旧存档缺字段按默认值反序列化；`fit_ui_scale_with_pref` 以 1230×692 逻辑空间上限封顶用户字号偏好；`flash_alpha` 在减弱闪烁时 ×0.35。1600×900 / 1920×1080 / 1280×720 / 1024×768 及 130% 字号偏好在 1600×900 / 1280×720 / 1024×768 实拍无重叠/裁切。
+- **性能基准**：新增 `--bench <scene> <frames> <out.json>`（`dev.rs`，暖机 45 帧，`PresentMode::AutoNoVsync`，输出 avg/p50/p95/p99/max/min）与 `tools/perf_smoke.ps1`，文档 `docs/PERF.md`。1600×900 Boss 场景 300 帧 ×3：2.339 ms → 2.106 ms 平均（−10.0%），p95 2.960 → 2.636 ms（−10.9%），60 FPS 预算余量 >6×。
+- **验证**：工作区测试 27 → **41**（核心 23 + 客户端 18）；`tools/ci.ps1`、`tools/package.ps1`（`dist/TinyIsle` 116.2 MB）、`tools/autoplay_smoke.ps1`（三章标准 Victory）、`F11` 往返探针、打包产物从无关工作目录启动截图、11 张 1600×900 截图重拍全部通过。
+- **未提交项**：`.opencode/skills/` 为本地安装的第三方技能（来源/提交/许可见 `.opencode/skills/INSTALLED.md`），保持未跟踪、未提交。
+
+---
+
+## 10. 追加（2026-12-29）：二轮打磨 —— UI 写入门控 / 字体子集 / 无尽长局上限
+
+针对首轮验收后仍发现的低风险热点继续优化，全部通过回归验证（详见 `docs/PLAYTEST.md` §P0–P2 第二轮、`docs/PERF.md`）。
+
+### 10.1 UI 写入门控与零分配
+
+| 文件 | 改动 |
+|---|---|
+| `ui/hud.rs` | 教学面板可见性改为直接 `Query<&mut Visibility>` 比较后写入（不再每帧 `Commands::insert`）；`update_hud_bars` 以 0.01% 阈值缓存 3 个 `Node` 写入；`update_hud_colors` 仅保留闪光层并比较背景色；`Sub`/`ForecastBody` 先比较 stamp 再在缓存未命中时扫描 91 格淹没数 |
+| `ui/mod.rs` | 抽纯函数 `button_colors`（禁用 → 选中 → 按下 → 焦点 → 悬停 → 常态）并在 `update_button_styles` 一次算完选中建造卡/速度按钮，移除与 `update_hud_colors` 的每帧双重写入；`sync_modal_ui` 用 typed `ModalKey` 快照替换每帧 `format!`，`ModalCache::invalidate()` 替代字符串 clear；单测覆盖颜色优先级与 key 字段敏感度 |
+| `ui/prompts.rs` | 复用 `Local<PromptScratch>` 的 `infos`/`positioned`/`placed`/`stale` 缓冲（移除每帧 `Vec`/`HashSet`/`HashMap` 分配），屏幕位置存入 `BadgeInfo.screen_pos`；弹窗/建造模式/结算隐藏时直接隐藏已有徽标并跳过投影/重叠/标签计算；无建筑且无残留时提前返回 |
+| `ui/focus.rs`、`flow.rs` | 焦点移动/激活日志降为 `debug!`（弹窗/设置切换保留 `info!` 作为探针/支持日志） |
+
+效果：`boss` 场景 300 帧 ×3 从 2.106 ms → **2.078 ms avg / 2.538 ms p95**（基线 2.339 / 2.960）；`low` 2.072 ms；视觉截图（低潮/高潮/Boss/设置/帮助/主菜单/图鉴/结算）逐项确认无变化。
+
+### 10.2 字体子集
+
+- 完整 OFL 原字体归档到 `assets_src/fonts/`（不进入 `dist/`）；`tools/subset_fonts.py` 扫描 `crates/**/*.rs` 与 `assets/data/*.ron` 并加上 ASCII/数字/标点/符号安全集，共 725 个用字，写入 `tools/font_glyphs.txt`。
+- 子集结果：`SmileySans-Oblique.ttf` 2.51 MB → **165 KB**（715 glyphs）；`LXGWWenKai-Medium.ttf` 24.6 MB → **303 KB**（725 glyphs，100% 覆盖需求字）。运行时字体负载 27.1 MB → **0.47 MB（−98.3%）**。
+- `tools/check_assets.py` 校验子集大小、原始字体存在，并在安装 `fonttools` 时校验 LXGW 覆盖全部所需字形；`python tools/subset_fonts.py --check` 通过。11 张截图重新检查无缺字；`dist/TinyIsle` 约 **89.5 MB**（原 116.2 MB）。
+- 后续新增界面中文文案时只需 `python tools/subset_fonts.py` 重新生成子集（`pip install fonttools`）。
+
+### 10.3 无尽模式长局稳定性
+
+- `wave.rs` 新增 `ENDLESS_SWARM_CAP = 120`（普通敌群超限时按比例缩放并修剪最大组直到 ≤120）与 `ENDLESS_BOSS_CAP = 3`；无尽波次仍保持高潮线（≤0.99）、HP 缩放（每波 +5% 叠加基础 +6%/波）与首领分裂等压力增长。前 ~50 波普通敌数未触顶，深层无尽从“无限堆数量”转为“有界敌群 + 更高强度”。
+- 测试：`endless_waves_scale_and_fit_the_tide_window` 覆盖 100 波（峰值、出怪 ≤23.6 s、普通敌 ≤120、Boss ≤3、每 5 波 1–3 个 Boss）；新增 `endless_long_run_reaches_deep_waves_without_soft_lock`，机器人带核心补血跑到第 51 波（index 50），校验存活峰值 ≤135、无软锁。
+- 基准：新增 `--bench endless`（`dev.rs::run_to_endless_peak`，仅开发用核心补血以到达深层场景）；第 50 波高峰场景 70 敌存活 / 14 建筑，发布版 300 帧 ×3：avg **2.304 ms** / p95 **2.815 ms** / p99 **3.682 ms**（60 FPS 预算 13.8%）。
+- 回归：`cargo test --workspace` 总数 **44**（核心 24 + 客户端 20）；`tools/ci.ps1`、`tools/autoplay_smoke.ps1`、发布版探针与逐尺寸/字号实拍继续通过。
+
+---
+
+## 11. 追加（2026-12-29）：核心玩法清晰度与局内状态修复
+
+### 11.1 潮汐磨坊甜区预览（核心规则可视化）
+
+- 核心新增：
+  - `Sim::fresh_dry_height(kind, elevation)`：新建筑在指定地块高度的干燥高度（基座高脚 `stilt_bonus` + 月神祝祷，不含镇潮灯光环）。
+  - `Sim::is_tidal_site_at_peak(elevation)`：`elevation < peak + flood_eps` 且 `fresh_dry_height(TideMill, elevation) > peak + flood_eps`，即基座在下次高潮被淹、磨坊顶部仍露出水面 → 高潮期「潮汐运转」产量翻倍。
+  - 集成测试 `tidal_site_preview_matches_peak_mill_band`：第 1 潮峰值 0.22 下 0 级地块（0.12）为甜区、1 级（0.38）不是；第 8 潮峰值 0.84 下 2 级（0.64）为甜区、0 级与 3 级不是；月神祝祷使 `fresh_dry_height(TideMill, 0.12)` = 0.51 并在峰值 0.46 下仍为甜区。
+- 客户端表现（`game.rs::update_gameplay_overlays`、`world.rs::OverlayMats`、`ui/hud.rs`）：
+  - 淹没预览材质由蓝改为**琥珀色**（贴合既有「琥珀色地块」说明），新增 `OverlayMats.tidal` **青色**材质与 `GameplayVis.tidal_entities/tidal_key` 图层；仅在低潮且 `build_mode == Some(TideMill)` 时生成/更新（波次或建造模式变化才重建），覆盖所有「可建、未占用」的甜区地块。
+  - 悬停甜区时放置指示标记按合法/安全显示绿色（不再按「会淹」显示中性色）。
+  - 在甜区放下磨坊时弹出 toast「潮汐甜区：下次高潮时进入潮汐运转，产量翻倍」。
+  - 建造模式检查器文案更新：「潮汐甜区：地面被淹、脚架干燥 → 产量翻倍。\n青色 = 甜区 · 琥珀色 = 会被淹。」（建造模式检查器会随 `build_mode` 变化自动重建）。
+  - 新增开发截图预设 `--capture tidal`（翡翠湾低潮 + 选中潮汐磨坊建造模式）。实拍确认第 1 潮 19 个淹没格呈琥珀色、14 个可建甜区呈青色，卡片 2 金色选中、右侧建造说明完整；常规 `low.png` 同步重拍无回归。
+
+### 11.2 修补信标快捷键与指引
+
+- `gameplay_input`：当信标受损（`core_hp < core_max_hp`）按 `C` 执行 `Command::RepairCore`；非低潮/资源不足由 sim 返回中文错误并 toast + 错误音效；成功走现有 `CoreRepaired` 事件（VFX/音效/检查器刷新）。
+- HUD 默认手册面板提示：「点击地块/建筑查看详情 · 低潮点击岛心或按 C 修补信标（15木 8珠） · F1 完整帮助」；帮助弹窗操作列表新增「C：低潮修补信标（也可点击岛心）」；README 操作表同步。
+
+### 11.3 局内重开状态修复
+
+- 问题：`RestartRun`（暂停菜单）/`PlayAgain`/`NextChapter`（结算弹窗）在 `AppState::Playing` 内重开属于 Bevy identity transition，不触发 `OnExit`/`OnEnter`；因此 `start_run` 的 `commands.init_resource::<GameplayVis>()` 不会重置已有资源，HUD 保留时 `boons_seen` 等状态仍是旧值。旧馈赠芯片在全新一局（0 馈赠）时不会被清空，且旧世界实体映射可能残留。
+- 修复：`start_run` 改为 `commands.insert_resource(GameplayVis::default())`；`GameplayVis.boons_seen` 改为 `Option<usize>`（默认 `None`），`update_hud_dynamic` 以 `vis.boons_seen != Some(sim.boons.len())` 触发重建并记录 `debug!` 日志。HUD 持久化场景下，新局第一帧必然清理旧芯片并写入空状态。
+- 探针验证（debug 版 + 含 3 个馈赠的 `run.ron` 存档）：主菜单继续航程 → 暂停 → ↓ 选择重新开始 → Enter。日志 `boon chips rebuilt count=3 → 0`、`starting run` 再次出现、无 WARN/ERROR；重开后世界/覆盖层/徽标/检查器均按新 `GameSession` 重建。
+
+### 11.4 回归
+
+- 工作区测试 **45**（核心 9 单测 + 16 集成 + 客户端 20）；`tools/ci.ps1` 通过（fmt、clippy `-D warnings`、45 测试、字体子集覆盖、资产校验）。
+- 发布版重新打包（`dist/TinyIsle` ~89.5 MB），`tools/autoplay_smoke.ps1` 三章标准 Victory，键盘/设置/弹窗与 F11 探针通过，11 张 1600×900 截图重拍（帮助/低潮等含文案与预览更新），`--bench` 帧时间保持 ~2.0–2.3 ms。
+
+---
+
+## 12. 追加（2026-12-29）：P0 潮汐可读性（核心玩法信息表达）
+
+不改任何数值与规则，只把已有潮汐结算逻辑变成玩家可读的预测与状态提示。
+
+### 12.1 核心预测 API（`sim.rs` + `tide_cycle.rs`）
+
+- 任意水位状态：`dry_height_at_water(b, water)`、`building_state_at_water(b, water)`、`mill_state_at_water(b, water)`。镇潮灯保护只计入「在该水位自身仍干燥」的灯（`warden_aura_active_at_water` / `is_protected_by_warden_at_water`），镇潮灯不保护自己；`building_dry_height` / `warden_aura_active` / `is_protected_by_warden` / `building_state` / `mill_state` 全部委托给对应 `*_at_water(..., self.water)`，行为保持不变。
+- 下次高潮预测：`peak_dry_height(b)`、`peak_building_state(b)`、`peak_mill_state(b)`（取 `current_peak()`）。
+- 集成测试 `peak_prediction_matches_live_state_for_wardens_raises_and_mills`：覆盖低地镇潮灯峰值失效导致邻塔被淹、2 级高地镇潮灯在 0.30 峰值撑住并救活 0 级友塔、0 级磨坊第 1 潮 Tidal / 第 5 潮 Flooded / 垫高一次后 Tidal、月神祝祷把 0 级棚屋从 Flooded 变 Active，并对所有建筑断言预测状态/高度与把 `sim.water = current_peak()` 后的真实接口逐项相等。
+
+### 12.2 检查器与低潮警示圈
+
+- `build_inspector` 在「垫高 x/2 · 下次高潮线」后新增「下次高潮：…」彩色结论行：普通/棚屋安全（余量 +x.xx）或会被淹；潮汐磨坊 潮汐运转 / 低潮待机（可垫高进入甜区）/ 会被淹；镇潮灯 光环有效 / 会被淹！光环将失效。`InspectorKey` 增加 `wave_index` 及峰值预测状态位；资源不足的「垫高」按钮改用 Ghost 样式。
+- `OverlayMats.danger`（珊瑚色 90% 透明）+ `GameplayVis.risk_rings`：`update_gameplay_overlays` 在低潮为 `peak_building_state` 为 Flooded/Swamped 的建筑脚下绘制 `geom.ring` 警示圈（缩放 0.42）；售出、垫高、补灯后自动移除，非低潮/等待馈赠/结算时全部清理。与琥珀色淹没地块、青色磨坊甜区形成三层互补信息。
+- 新增 `--capture risk`（第 5 潮峰值 0.54 的展示台），实拍确认选中鱼叉塔脚下珊瑚警示圈 + 右侧红色「下次高潮：会被淹！按 R 垫高或靠镇潮灯」；`--capture low` 中选中潮汐炮显示青色「安全（余量 +0.14）」。
+
+### 12.3 文案修正、技能按钮与条件馈赠提示
+
+- 建造卡状态：非低潮且资源足够时「退潮后可建」→「需干燥地块」（与实际 `check_place` 规则一致：任何潮相可建在当前干燥地块）。
+- 号角/迎潮按钮分别加 `HornButton` / `CallTideButton` 标记；`update_button_styles` 结合 `GameSession` 判定不可用（`check_horn().is_err()` / 非低潮/等待馈赠/已结束），复用 `button_colors(..., disabled=true, ...)` 渲染禁用色，仍可点击查看中文错误 toast。
+- 顶部中央潮汐面板新增 `HudField::BuffLine`（初始 `Visibility::Hidden`，`update_hud_fields` 查询带 `&mut Visibility`，仅状态变化时切换显示）：`active_buff_summary` 输出生效中的 `潮汐共鸣 +20% 攻速`、`白浪先机 +50% 攻速 2.0s`（0.1s 粒度倒计时）、`背水一战 +30% 塔伤`，用 `buff_line_stamp` 门控；单测 `active_buff_summary_reports_conditional_boons` 覆盖三种条件增益。
+
+### 12.4 验证
+
+- 工作区测试 **47**（核心 26 = 9 单测 + 17 集成；客户端 21）；字体子集重新生成（725 用字，LXGW 725 glyphs / 303.5 KB，Smiley 715 glyphs / 165.1 KB，合计 468.6 KB）。
+- `tools/ci.ps1`、发布版自动通关三章、键盘/弹窗/F11 探针、`perf_smoke` 复核；`--capture buff` 确定性实拍确认「潮汐共鸣 +20% 攻速」增益行；11 张 1600×900 最终截图重拍（低潮安全预测、高潮需干燥地块+置灰按钮）。

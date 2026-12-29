@@ -6,10 +6,10 @@ Tiny Isle's code is licensed under MIT OR Apache-2.0. All original art and audio
 
 | Resource | Author / Source | License | Local copy |
 |---|---|---|---|
-| Smiley Sans Oblique (得意黑) v2.0.1 | atelier-anchor — https://github.com/atelier-anchor/smiley-sans/releases/tag/v2.0.1 | SIL Open Font License 1.1 | `assets/fonts/SmileySans-Oblique.ttf`, `licenses/OFL-SmileySans.txt` |
-| LXGW WenKai Medium (霞鹜文楷) v1.530 | LXGW — https://github.com/lxgw/LxgwWenKai/releases/tag/v1.530 | SIL Open Font License 1.1 | `assets/fonts/LXGWWenKai-Medium.ttf`, `licenses/OFL-LXGWWenKai.txt` |
+| Smiley Sans Oblique (得意黑) v2.0.1 | atelier-anchor — https://github.com/atelier-anchor/smiley-sans/releases/tag/v2.0.1 | SIL Open Font License 1.1 | Original: `assets_src/fonts/SmileySans-Oblique.ttf`; runtime glyph subset: `assets/fonts/SmileySans-Oblique.ttf`; `licenses/OFL-SmileySans.txt` |
+| LXGW WenKai Medium (霞鹜文楷) v1.530 | LXGW — https://github.com/lxgw/LxgwWenKai/releases/tag/v1.530 | SIL Open Font License 1.1 | Original: `assets_src/fonts/LXGWWenKai-Medium.ttf`; runtime glyph subset: `assets/fonts/LXGWWenKai-Medium.ttf`; `licenses/OFL-LXGWWenKai.txt` |
 
-Downloaded 2026-12-28 from the official GitHub release assets.
+Downloaded 2026-12-28 from the official GitHub release assets. The unmodified full fonts are kept in `assets_src/fonts/` (not shipped in `dist/`); `tools/subset_fonts.py` derives the glyph-subset runtime fonts in `assets/fonts/` (modified only by glyph subsetting, as permitted by OFL 1.1) with the license records retained inside the font files; the OFL license texts remain in `licenses/`.
 
 ## Original 3D assets (CC0)
 

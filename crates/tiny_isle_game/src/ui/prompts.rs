@@ -6,7 +6,7 @@
 //! `↑ 升级 Lv.N · X木 Y珠`; clicking the badge upgrades immediately without
 //! having to select the building first.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use bevy::ecs::system::SystemParam;
 use bevy::picking::hover::Hovered;
@@ -58,13 +58,23 @@ fn ease_out_back(t: f32) -> f32 {
     1.0 + c3 * u * u * u + c1 * u * u
 }
 
+fn expanded_label(level: u8, wood: i32, pearls: i32) -> String {
+    format!("↑ 升级 Lv.{level} · {wood}木 {pearls}珠")
+}
+
 struct PromptEntry {
     root: Entity,
     label: Entity,
     label_text: String,
     expanded: bool,
+    level: u8,
+    wood: i32,
+    pearls: i32,
     width: f32,
     height: f32,
+    left: f32,
+    top: f32,
+    last_scale: f32,
     spawn_t: f32,
     visible: bool,
 }
@@ -78,11 +88,29 @@ pub struct UpgradePrompts {
 
 struct BadgeInfo {
     id: u32,
-    label: String,
+    /// Next upgrade level shown in the expanded pill.
+    level: u8,
+    /// Rounded upgrade prices (displayed values).
+    wood: i32,
+    pearls: i32,
+    /// Formatted label; `None` means the existing entry label is still valid.
+    new_label: Option<String>,
     width: f32,
     height: f32,
     expanded: bool,
     anchor: Option<Vec2>,
+    /// Resolved screen position after overlap nudging (if on screen).
+    screen_pos: Option<Vec2>,
+}
+
+/// Reused per-frame scratch buffers so badge syncing does not allocate fresh
+/// vectors/sets on every frame.
+#[derive(Default)]
+pub struct PromptScratch {
+    infos: Vec<BadgeInfo>,
+    positioned: Vec<(usize, Vec2, f32, f32)>,
+    placed: Vec<Rect>,
+    stale: Vec<u32>,
 }
 
 #[derive(Clone, Copy)]
@@ -128,6 +156,7 @@ pub fn sync_upgrade_prompts(
     camera: Query<(&Camera, &GlobalTransform), With<MainCamera>>,
     ui_scale: Res<UiScale>,
     mut prompts: ResMut<UpgradePrompts>,
+    mut scratch: Local<PromptScratch>,
     mut ui: PromptUiQueries,
 ) {
     if *state.get() != AppState::Playing {
@@ -150,6 +179,27 @@ pub fn sync_upgrade_prompts(
         return;
     }
 
+    let sim = &session.sim;
+    let hide_all = screen.modal != Modal::None
+        || session.build_mode.is_some()
+        || sim.outcome.is_some()
+        || sim.awaiting_boon;
+    if hide_all {
+        // Modals / build mode / result screens hide all badges while active;
+        // skip projection, label and overlap work until normal play resumes.
+        for entry in prompts.entries.values_mut() {
+            if entry.visible {
+                entry.visible = false;
+                if let Ok(mut vis) = ui.visuals.get_mut(entry.root) {
+                    *vis = Visibility::Hidden;
+                }
+            }
+        }
+        return;
+    }
+    if sim.buildings.is_empty() && prompts.entries.is_empty() {
+        return;
+    }
     let Ok((cam, cam_gt)) = camera.single() else {
         return;
     };
@@ -162,14 +212,21 @@ pub fn sync_upgrade_prompts(
     let window_scale = ui_scale.0.max(0.25);
     let vsize = logical_viewport / window_scale;
     let now = time.elapsed_secs();
-    let sim = &session.sim;
-    let hide_all = screen.modal != Modal::None
-        || session.build_mode.is_some()
-        || sim.outcome.is_some()
-        || sim.awaiting_boon;
 
-    // 1. Collect every building that can be upgraded right now.
-    let mut infos: Vec<BadgeInfo> = Vec::new();
+    let PromptScratch {
+        infos,
+        positioned,
+        placed,
+        stale,
+    } = &mut *scratch;
+    infos.clear();
+    positioned.clear();
+    placed.clear();
+    stale.clear();
+
+    // 1. Collect every building that can be upgraded right now. Labels are
+    // only formatted when the displayed values actually changed, and existing
+    // entries reuse their cached pill width.
     for b in &sim.buildings {
         let Ok(cost) = sim.check_upgrade(b.id) else {
             continue;
@@ -195,62 +252,69 @@ pub fn sync_upgrade_prompts(
         let expanded = session.selected_building == Some(b.id)
             || pointer.hovered_tile == Some(tile.hex)
             || badge_hovered;
-        let label = if expanded {
-            format!(
-                "↑ 升级 Lv.{} · {:.0}木 {:.0}珠",
-                b.level + 1,
-                cost.wood.round(),
-                cost.pearls.round()
-            )
-        } else {
-            "↑".to_string()
-        };
+        let level = b.level + 1;
+        let wood = cost.wood.round() as i32;
+        let pearls = cost.pearls.round() as i32;
         let height = if expanded { 28.0 } else { 26.0 };
-        let width = if expanded {
-            pill_width(&label, 13.0)
+        let (width, new_label) = if expanded {
+            let cached = prompts.entries.get(&b.id).filter(|entry| {
+                entry.expanded
+                    && entry.level == level
+                    && entry.wood == wood
+                    && entry.pearls == pearls
+            });
+            match cached {
+                Some(entry) => (entry.width, None),
+                None => {
+                    let text = expanded_label(level, wood, pearls);
+                    let width = pill_width(&text, 13.0);
+                    (width, Some(text))
+                }
+            }
         } else {
-            30.0
+            (30.0, None)
         };
         infos.push(BadgeInfo {
             id: b.id,
-            label,
+            level,
+            wood,
+            pearls,
+            new_label,
             width,
             height,
             expanded,
             anchor,
+            screen_pos: None,
         });
     }
 
     // 2. Drop badges for buildings that were sold, maxed, or became unaffordable.
-    let active: HashSet<u32> = infos.iter().map(|i| i.id).collect();
-    let stale: Vec<u32> = prompts
-        .entries
-        .keys()
-        .filter(|id| !active.contains(id))
-        .copied()
-        .collect();
-    for id in stale {
+    for &id in prompts.entries.keys() {
+        if !infos.iter().any(|i| i.id == id) {
+            stale.push(id);
+        }
+    }
+    for &id in stale.iter() {
         if let Some(entry) = prompts.entries.remove(&id) {
             commands.entity(entry.root).despawn();
         }
     }
 
     // 3. Resolve screen anchors and nudge overlapping pills downwards.
-    let mut positioned: Vec<(u32, Vec2, f32, f32)> = infos
-        .iter()
-        .filter_map(|info| {
-            let p = info.anchor?;
-            let on_screen = p.x > -info.width * 0.5
-                && p.x < vsize.x + info.width * 0.5
-                && p.y > -12.0
-                && p.y < vsize.y + 30.0;
-            on_screen.then_some((info.id, p, info.width, info.height))
-        })
-        .collect();
+    for (idx, info) in infos.iter().enumerate() {
+        let Some(p) = info.anchor else {
+            continue;
+        };
+        let on_screen = p.x > -info.width * 0.5
+            && p.x < vsize.x + info.width * 0.5
+            && p.y > -12.0
+            && p.y < vsize.y + 30.0;
+        if on_screen {
+            positioned.push((idx, p, info.width, info.height));
+        }
+    }
     positioned.sort_by(|a, b| a.1.y.total_cmp(&b.1.y).then(a.1.x.total_cmp(&b.1.x)));
-    let mut placed: Vec<Rect> = Vec::new();
-    let mut screen_pos: HashMap<u32, Vec2> = HashMap::new();
-    for (id, mut p, w, h) in positioned {
+    for &(idx, mut p, w, h) in positioned.iter() {
         p.x =
             p.x.clamp(w * 0.5 + 6.0, (vsize.x - w * 0.5 - 6.0).max(w * 0.5 + 6.0));
         let mut guard = 0;
@@ -271,18 +335,25 @@ pub fn sync_upgrade_prompts(
             guard += 1;
         }
         if p.y <= vsize.y - 4.0 {
-            screen_pos.insert(id, p);
+            infos[idx].screen_pos = Some(p);
         }
     }
 
     // 4. Spawn newly affordable badges.
     let colors = BtnStyle::UpgradeBadge.colors();
     let mut ping = false;
-    for info in &infos {
+    for info in infos.iter() {
         if prompts.entries.contains_key(&info.id) {
             continue;
         }
-        let pos = screen_pos.get(&info.id).copied();
+        let label_text = info.new_label.clone().unwrap_or_else(|| {
+            if info.expanded {
+                expanded_label(info.level, info.wood, info.pearls)
+            } else {
+                "↑".to_string()
+            }
+        });
+        let pos = info.screen_pos;
         let (left, top, visibility) = match pos {
             Some(p) => (
                 p.x - info.width * 0.5,
@@ -324,7 +395,7 @@ pub fn sync_upgrade_prompts(
             &mut commands,
             root,
             &assets,
-            info.label.clone(),
+            label_text.clone(),
             if info.expanded { 13.0 } else { 15.5 },
             C_ON_GOLD,
             false,
@@ -334,10 +405,16 @@ pub fn sync_upgrade_prompts(
             PromptEntry {
                 root,
                 label,
-                label_text: info.label.clone(),
+                label_text,
                 expanded: info.expanded,
+                level: info.level,
+                wood: info.wood,
+                pearls: info.pearls,
                 width: info.width,
                 height: info.height,
+                left,
+                top,
+                last_scale: 0.6,
                 spawn_t: now,
                 visible: pos.is_some(),
             },
@@ -350,27 +427,39 @@ pub fn sync_upgrade_prompts(
     }
 
     // 5. Update existing badges (position, size, label, visibility, pop animation).
-    for info in &infos {
+    // All writes are change-gated so a steady HUD avoids layout/UI dirtying.
+    for info in infos.iter() {
         let Some(entry) = prompts.entries.get_mut(&info.id) else {
             continue;
         };
-        let pos = screen_pos.get(&info.id).copied();
-        let visible_now = pos.is_some() && !hide_all;
+        let pos = info.screen_pos;
+        let visible_now = pos.is_some();
 
-        // Width may change when the pill expands/collapses; recompute the anchor.
-        if (entry.width - info.width).abs() > 0.01 || (entry.height - info.height).abs() > 0.01 {
+        let size_changed =
+            (entry.width - info.width).abs() > 0.01 || (entry.height - info.height).abs() > 0.01;
+        if size_changed {
             entry.width = info.width;
             entry.height = info.height;
         }
-        if let Some(p) = pos {
-            let left = p.x - entry.width * 0.5;
-            let top = p.y - entry.height;
+        let left = pos.map(|p| p.x - entry.width * 0.5);
+        let top = pos.map(|p| p.y - entry.height);
+        let position_changed = match (left, top) {
+            (Some(l), Some(t)) => (l - entry.left).abs() > 0.05 || (t - entry.top).abs() > 0.05,
+            _ => false,
+        };
+        if (size_changed || position_changed) && left.is_some() && top.is_some() {
+            let l = left.unwrap_or(entry.left);
+            let t = top.unwrap_or(entry.top);
+            entry.left = l;
+            entry.top = t;
             if let Ok(mut node) = ui.nodes.get_mut(entry.root) {
-                node.left = px(left);
-                node.top = px(top);
-                node.width = px(entry.width);
-                node.height = px(entry.height);
-                node.border_radius = BorderRadius::all(px(entry.height * 0.5));
+                node.left = px(l);
+                node.top = px(t);
+                if size_changed {
+                    node.width = px(entry.width);
+                    node.height = px(entry.height);
+                    node.border_radius = BorderRadius::all(px(entry.height * 0.5));
+                }
             }
         }
         if entry.visible != visible_now {
@@ -383,11 +472,25 @@ pub fn sync_upgrade_prompts(
                 };
             }
         }
-        if entry.expanded != info.expanded || entry.label_text != info.label {
+        if entry.expanded != info.expanded
+            || entry.level != info.level
+            || entry.wood != info.wood
+            || entry.pearls != info.pearls
+        {
             entry.expanded = info.expanded;
-            entry.label_text.clone_from(&info.label);
-            if let Ok(mut text) = ui.texts.get_mut(entry.label) {
-                text.0 = info.label.clone();
+            entry.level = info.level;
+            entry.wood = info.wood;
+            entry.pearls = info.pearls;
+            let text = info.new_label.clone().unwrap_or_else(|| {
+                if info.expanded {
+                    expanded_label(info.level, info.wood, info.pearls)
+                } else {
+                    "↑".to_string()
+                }
+            });
+            entry.label_text = text.clone();
+            if let Ok(mut label) = ui.texts.get_mut(entry.label) {
+                label.0 = text;
             }
             if let Ok(mut font) = ui.fonts.get_mut(entry.label) {
                 font.font_size = FontSize::Px(if info.expanded { 13.0 } else { 15.5 });
@@ -396,8 +499,12 @@ pub fn sync_upgrade_prompts(
         let t = ((now - entry.spawn_t) / 0.22).clamp(0.0, 1.0);
         let pop = ease_out_back(t);
         let hover_boost = if info.expanded { 1.04 } else { 1.0 };
-        if let Ok(mut tf) = ui.transforms.get_mut(entry.root) {
-            tf.scale = Vec2::splat((pop * hover_boost).max(0.01));
+        let scale = (pop * hover_boost).max(0.01);
+        if (entry.last_scale - scale).abs() > 0.0015 {
+            entry.last_scale = scale;
+            if let Ok(mut tf) = ui.transforms.get_mut(entry.root) {
+                tf.scale = Vec2::splat(scale);
+            }
         }
     }
 }

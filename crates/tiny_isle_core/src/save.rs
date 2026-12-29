@@ -101,6 +101,10 @@ pub struct Settings {
     pub quality: String,
     /// Fullscreen toggle.
     pub fullscreen: bool,
+    /// UI scale preference: 1.0 = compact (default), 1.15 = standard, 1.30 = large.
+    pub ui_scale: f32,
+    /// Reduce full-screen flashes for photosensitivity / comfort.
+    pub reduce_flash: bool,
     /// Camera shake toggle.
     pub camera_shake: bool,
     /// Tutorial hints enabled.
@@ -115,6 +119,8 @@ impl Default for Settings {
             sfx_volume: 0.8,
             quality: "high".to_string(),
             fullscreen: false,
+            ui_scale: 1.0,
+            reduce_flash: false,
             camera_shake: true,
             tutorial_hints: true,
         }

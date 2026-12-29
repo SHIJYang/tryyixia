@@ -5,7 +5,7 @@ mod common;
 use common::{balance, chapters};
 
 use tiny_isle_core::{
-    BuildingKind, BuildingState, Command, Hex, MillState, Sim, SimEvent, TidePhase,
+    BoonId, BuildingKind, BuildingState, Command, Hex, MillState, Sim, SimEvent, TidePhase,
 };
 
 #[test]
@@ -221,6 +221,189 @@ fn mill_is_boomy_in_the_tidal_band() {
     sim.water = 0.60;
     let b = sim.building_by_id(id).unwrap();
     assert_eq!(sim.mill_state(b), MillState::Tidal);
+}
+
+#[test]
+fn tidal_site_preview_matches_peak_mill_band() {
+    let (bal, ch) = common::standard();
+    let mut sim = Sim::new(&bal, &ch, "standard", false, 3).unwrap();
+    // Wave 1 peak 0.22 (+ flood eps 0.015): level-0 deck 0.12 floods,
+    // while the stilt top 0.12+0.26=0.38 stays dry -> tidal sweet spot.
+    assert!((sim.current_peak() - 0.22).abs() < 1e-4);
+    assert!(sim.is_tidal_site_at_peak(0.12));
+    assert!(!sim.is_tidal_site_at_peak(0.38)); // deck stays dry -> normal Low mill
+    // Wave 8 peak 0.84: level-2 deck 0.64 is tidal; level-0 top (0.38) is underwater.
+    sim.wave_index = 7;
+    assert!(sim.is_tidal_site_at_peak(0.64));
+    assert!(!sim.is_tidal_site_at_peak(0.12));
+    assert!(!sim.is_tidal_site_at_peak(0.92));
+    // Moon Blessing raises a fresh mill's dry height too (+0.13).
+    sim.wave_index = 3; // peak 0.46
+    sim.boons.push(BoonId::MoonBlessing);
+    assert!((sim.fresh_dry_height(BuildingKind::TideMill, 0.12) - 0.51).abs() < 1e-4);
+    assert!(sim.is_tidal_site_at_peak(0.12));
+}
+
+fn assert_peak_prediction_matches_live(sim: &mut Sim) {
+    let peak = sim.current_peak();
+    let saved_water = sim.water;
+    let ids: Vec<u32> = sim.buildings.iter().map(|b| b.id).collect();
+    for id in ids {
+        let b = sim.building_by_id(id).unwrap().clone();
+        let predicted_state = sim.peak_building_state(&b);
+        let predicted_mill = sim.peak_mill_state(&b);
+        let predicted_height = sim.peak_dry_height(&b);
+
+        sim.water = peak;
+        let live = sim.building_by_id(id).unwrap();
+        assert_eq!(
+            sim.building_state(live),
+            predicted_state,
+            "peak building state mismatch for id={id} at peak={peak}"
+        );
+        assert_eq!(
+            sim.mill_state(live),
+            predicted_mill,
+            "peak mill state mismatch for id={id} at peak={peak}"
+        );
+        assert!(
+            (sim.building_dry_height(live) - predicted_height).abs() < 1e-5,
+            "peak dry height mismatch for id={id} at peak={peak}"
+        );
+        sim.water = saved_water;
+    }
+    sim.water = saved_water;
+}
+
+#[test]
+fn peak_prediction_matches_live_state_for_wardens_raises_and_mills() {
+    let (bal, ch) = common::standard();
+    let mut sim = Sim::new(&bal, &ch, "standard", false, 31).unwrap();
+    sim.pickups.clear();
+    sim.wood = 900.0;
+    sim.pearls = 900.0;
+
+    // Wave 2 peak 0.30: two adjacent level-0 tiles (elev 0.12) flood unless protected.
+    sim.wave_index = 1;
+    assert!((sim.current_peak() - 0.30).abs() < 1e-4);
+    let mut low_pair = None;
+    for a in sim.map.tiles.iter().filter(|t| t.buildable && t.level == 0) {
+        for b in sim.map.tiles.iter().filter(|t| t.buildable && t.level == 0) {
+            if a.hex != b.hex && a.pos.distance(b.pos) <= 1.5 {
+                low_pair = Some((a.hex, b.hex));
+                break;
+            }
+        }
+        if low_pair.is_some() {
+            break;
+        }
+    }
+    let (low, other_low) = low_pair.expect("two adjacent low tiles");
+    sim.execute(Command::PlaceBuilding {
+        kind: BuildingKind::Harpoon,
+        tile: low,
+    })
+    .unwrap();
+    sim.execute(Command::PlaceBuilding {
+        kind: BuildingKind::Warden,
+        tile: other_low,
+    })
+    .unwrap();
+    let tower = sim
+        .building_by_id(sim.building_at(low).unwrap().id)
+        .unwrap();
+    let warden = sim
+        .building_by_id(sim.building_at(other_low).unwrap().id)
+        .unwrap();
+    // A level-0 warden floods at peak, so it cannot protect the low tower.
+    assert_eq!(sim.peak_building_state(warden), BuildingState::Swamped);
+    assert_eq!(sim.peak_building_state(tower), BuildingState::Flooded);
+    assert_peak_prediction_matches_live(&mut sim);
+
+    // Warden on adjacent level-2 tile: base dry 0.64 > 0.30+eps -> stays
+    // active at peak and its +0.26 bonus saves the low tower (0.12+0.26 > 0.315).
+    sim.buildings.clear();
+    let mut high_low = None;
+    for high_t in sim.map.tiles.iter().filter(|t| t.buildable && t.level == 2) {
+        for low_t in sim.map.tiles.iter().filter(|t| t.buildable && t.level == 0) {
+            if high_t.pos.distance(low_t.pos) <= 1.5 {
+                high_low = Some((high_t.hex, low_t.hex));
+                break;
+            }
+        }
+        if high_low.is_some() {
+            break;
+        }
+    }
+    let (high, low_neighbour) = high_low.expect("level-2 tile near a level-0 tile");
+    sim.execute(Command::PlaceBuilding {
+        kind: BuildingKind::Warden,
+        tile: high,
+    })
+    .unwrap();
+    sim.execute(Command::PlaceBuilding {
+        kind: BuildingKind::Harpoon,
+        tile: low_neighbour,
+    })
+    .unwrap();
+    let warden = sim
+        .building_by_id(sim.building_at(high).unwrap().id)
+        .unwrap();
+    let tower = sim
+        .building_by_id(sim.building_at(low_neighbour).unwrap().id)
+        .unwrap();
+    assert_eq!(sim.peak_building_state(warden), BuildingState::Active);
+    assert_eq!(sim.peak_building_state(tower), BuildingState::Active);
+    assert!(sim.is_protected_by_warden_at_water(tower, sim.current_peak()));
+    assert_peak_prediction_matches_live(&mut sim);
+
+    // Tide-mill bands at peak: level-0 mill is Tidal at wave 1 (0.22), Flooded
+    // at wave 5 (0.54), and Tidal again after one raise.
+    sim.buildings.clear();
+    sim.wave_index = 0;
+    let mill_tile = first_buildable_at_level(&sim, 0);
+    sim.execute(Command::PlaceBuilding {
+        kind: BuildingKind::TideMill,
+        tile: mill_tile,
+    })
+    .unwrap();
+    let mill_id = sim.building_at(mill_tile).unwrap().id;
+    assert_eq!(
+        sim.peak_mill_state(sim.building_by_id(mill_id).unwrap()),
+        MillState::Tidal
+    );
+    sim.wave_index = 4;
+    assert_eq!(
+        sim.peak_mill_state(sim.building_by_id(mill_id).unwrap()),
+        MillState::Flooded
+    );
+    sim.execute(Command::RaiseBuilding { id: mill_id }).unwrap();
+    assert_eq!(
+        sim.peak_mill_state(sim.building_by_id(mill_id).unwrap()),
+        MillState::Tidal
+    );
+    assert_peak_prediction_matches_live(&mut sim);
+
+    // Moon Blessing increases the predicted peak dry height and can keep a
+    // building dry that would otherwise flood.
+    sim.buildings.clear();
+    let low = first_buildable_at_level(&sim, 0);
+    sim.execute(Command::PlaceBuilding {
+        kind: BuildingKind::Shed,
+        tile: low,
+    })
+    .unwrap();
+    sim.wave_index = 0; // peak 0.22: level-0 shed dry 0.12 floods
+    let shed_id = sim.building_at(low).unwrap().id;
+    assert_eq!(
+        sim.peak_building_state(sim.building_by_id(shed_id).unwrap()),
+        BuildingState::Flooded
+    );
+    sim.boons.push(BoonId::MoonBlessing);
+    let shed = sim.building_by_id(shed_id).unwrap();
+    assert!((sim.peak_dry_height(shed) - 0.25).abs() < 1e-4);
+    assert_eq!(sim.peak_building_state(shed), BuildingState::Active);
+    assert_peak_prediction_matches_live(&mut sim);
 }
 
 #[test]

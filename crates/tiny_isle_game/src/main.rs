@@ -45,6 +45,7 @@ use crate::sync::{
     animate_building_parts, sync_buildings, sync_enemies, sync_pickups, sync_projectiles,
     sync_water_plane, tick_session_timers,
 };
+use crate::ui::focus::{FocusInput, FocusState, keyboard_focus};
 use crate::ui::hud::{
     update_hud_bars, update_hud_colors, update_hud_dynamic, update_hud_fields,
     update_tutorial_progress,
@@ -100,6 +101,16 @@ fn parse_dev_args() -> DevArgs {
                         dev.window_size = w.zip(h);
                     }
                     i += 2;
+                } else {
+                    i += 1;
+                }
+            }
+            "--bench" => {
+                if i + 3 < args.len() {
+                    let frames = args[i + 2].parse::<u32>().unwrap_or(300).max(30);
+                    dev.bench = Some((args[i + 1].clone(), frames, args[i + 3].clone()));
+                    dev.no_save = true;
+                    i += 4;
                 } else {
                     i += 1;
                 }
@@ -254,6 +265,8 @@ fn main() {
     .init_resource::<ScreenDirty>()
     .init_resource::<ModalCache>()
     .init_resource::<UpgradePrompts>()
+    .init_resource::<FocusState>()
+    .init_resource::<FocusInput>()
     .insert_resource(SavePaths::resolve());
 
     {
@@ -307,6 +320,7 @@ fn main() {
             (
                 dev_runner,
                 ui::menu_hotkeys,
+                keyboard_focus,
                 handle_ui_actions,
                 update_pointer,
                 update_camera_rig,

@@ -121,7 +121,7 @@ pub fn spawn_main_menu(
         false,
     );
     let has_save = screen.has_snapshot;
-    spawn_button(
+    let start_btn = spawn_button(
         commands,
         panel,
         assets,
@@ -133,12 +133,13 @@ pub fn spawn_main_menu(
         24.0,
         true,
     );
+    commands.entity(start_btn).insert(FocusDefault);
     let cont_label = if has_save {
         "继续航程"
     } else {
         "继续航程（无存档）"
     };
-    spawn_button(
+    let cont_btn = spawn_button(
         commands,
         panel,
         assets,
@@ -154,6 +155,9 @@ pub fn spawn_main_menu(
         21.0,
         true,
     );
+    if !has_save {
+        commands.entity(cont_btn).insert(FocusSkip);
+    }
     spawn_button(
         commands,
         panel,
@@ -534,7 +538,7 @@ pub fn spawn_chapter_select(
     );
     let chapter = &data.chapters.chapters[screen.chapter_idx.min(data.count_chapters() - 1)];
     let unlocked = profile.profile.is_unlocked(&chapter.id);
-    spawn_button(
+    let launch_btn = spawn_button(
         commands,
         launch_row,
         assets,
@@ -554,8 +558,9 @@ pub fn spawn_chapter_select(
         21.0,
         true,
     );
+    commands.entity(launch_btn).insert(FocusDefault);
     let endless_ready = profile.profile.endless_unlocked && unlocked;
-    spawn_button(
+    let endless_btn = spawn_button(
         commands,
         launch_row,
         assets,
@@ -575,6 +580,9 @@ pub fn spawn_chapter_select(
         16.5,
         true,
     );
+    if !endless_ready {
+        commands.entity(endless_btn).insert(FocusSkip);
+    }
     let best = profile
         .profile
         .endless_best
@@ -693,7 +701,7 @@ pub fn spawn_codex(
             continue;
         }
         let active = screen.codex_tab == *tab;
-        spawn_button(
+        let tab_btn = spawn_button(
             commands,
             tab_row1,
             assets,
@@ -709,6 +717,9 @@ pub fn spawn_codex(
             16.0,
             true,
         );
+        if i == 0 {
+            commands.entity(tab_btn).insert(FocusDefault);
+        }
     }
     let tab_row2 = spawn_row(commands, left, 6.0);
     for (i, (tab, label)) in tabs.iter().enumerate() {
@@ -1006,7 +1017,7 @@ pub fn spawn_modal(
         Modal::Settings { from_pause } => {
             spawn_settings_modal(commands, assets, profile, *from_pause)
         }
-        Modal::Help => spawn_help_modal(commands, assets, screen),
+        Modal::Help { .. } => spawn_help_modal(commands, assets, screen),
         Modal::Boon => {
             if let Some(session) = session {
                 spawn_boon_modal(commands, assets, data, session);
@@ -1051,7 +1062,7 @@ fn spawn_pause_modal(commands: &mut Commands, assets: &GameAssets, _screen: &Scr
         C_MUTED,
         false,
     );
-    spawn_button(
+    let resume_btn = spawn_button(
         commands,
         panel,
         assets,
@@ -1063,6 +1074,7 @@ fn spawn_pause_modal(commands: &mut Commands, assets: &GameAssets, _screen: &Scr
         21.0,
         true,
     );
+    commands.entity(resume_btn).insert(FocusDefault);
     spawn_button(
         commands,
         panel,
@@ -1134,7 +1146,7 @@ fn spawn_settings_modal(
         "balanced" => "均衡",
         _ => "极致",
     };
-    let rows: [(&str, String, UiAction); 7] = [
+    let rows: [(&str, String, UiAction); 9] = [
         ("总音量", pct(s.master_volume), UiAction::CycleMaster),
         ("音乐音量", pct(s.music_volume), UiAction::CycleMusic),
         ("音效音量", pct(s.sfx_volume), UiAction::CycleSfx),
@@ -1154,6 +1166,16 @@ fn spawn_settings_modal(
             UiAction::ToggleFullscreen,
         ),
         (
+            "界面字号",
+            crate::ui::ui_scale_label(s.ui_scale).to_string(),
+            UiAction::CycleUiScale,
+        ),
+        (
+            "减弱闪烁",
+            if s.reduce_flash { "开" } else { "关" }.to_string(),
+            UiAction::ToggleReduceFlash,
+        ),
+        (
             "镜头震动",
             if s.camera_shake { "开" } else { "关" }.to_string(),
             UiAction::ToggleShake,
@@ -1170,7 +1192,7 @@ fn spawn_settings_modal(
         Node {
             width: px(500),
             flex_direction: FlexDirection::Column,
-            row_gap: px(8),
+            row_gap: px(5),
             ..default()
         },
         None,
@@ -1183,7 +1205,7 @@ fn spawn_settings_modal(
             Some(list),
             Node {
                 width: percent(100),
-                height: px(44),
+                height: px(40),
                 flex_direction: FlexDirection::Row,
                 align_items: AlignItems::Center,
                 justify_content: JustifyContent::SpaceBetween,
@@ -1205,8 +1227,8 @@ fn spawn_settings_modal(
             action.clone(),
             BtnStyle::Secondary,
             168.0,
-            36.0,
-            16.0,
+            32.0,
+            15.5,
             true,
         );
     }
@@ -1214,7 +1236,7 @@ fn spawn_settings_modal(
         commands,
         panel,
         assets,
-        "提示：F11 切换 窗口 / 无边框全屏；对局中按 1–5 建造。",
+        "提示：F11 全屏 · 方向键/Enter 可操作菜单 · 对局中按 1–5 建造。",
         13.5,
         C_MUTED,
         false,
@@ -1294,7 +1316,7 @@ fn spawn_help_modal(commands: &mut Commands, assets: &GameAssets, _screen: &Scre
         commands,
         left,
         assets,
-        "左键：选择地块 / 建造 / 拾取\n点击屋顶金色 ↑：立即升级\n1–5：选择建筑（再按一次取消）\nU / R / X：升级 / 垫高 / 出售\nT：切换目标优先级（最前/最强/最近）\nB：退潮号角\nEnter：低潮时提前迎潮\n- / =：调整 1× / 2× / 3× 速度\n空格：暂停与继续\n右键拖动：环绕沙盘；右键单击：取消\nWASD / 方向键：平移，滚轮：缩放\nQ / E：旋转，F1：打开/关闭本页\nF11：窗口 / 无边框全屏\n馈赠三选一：点击或按 1 / 2 / 3\nEsc：取消选择 / 暂停",
+        "左键：选择地块 / 建造 / 拾取\n点击屋顶金色 ↑：立即升级\n1–5：选择建筑（再按一次取消）\nU / R / X：升级 / 垫高 / 出售\nT：切换目标优先级（最前/最强/最近）\nB：退潮号角\nC：低潮修补信标（也可点击岛心）\nEnter：低潮时提前迎潮\n- / =：调整 1× / 2× / 3× 速度\n空格：暂停与继续\n菜单/弹窗：方向键或 Tab 选按钮，Enter / 空格确认\n右键拖动：环绕沙盘；右键单击：取消\nWASD / 方向键：平移，滚轮：缩放\nQ / E：旋转，F1：打开/关闭本页\nF11：窗口 / 无边框全屏\n馈赠三选一：点击或按 1 / 2 / 3\nEsc：取消选择 / 暂停",
         16.5,
         C_TEXT,
         360.0,

@@ -243,7 +243,7 @@ def build_chapters() -> list[dict]:
     w3 = mix(602, 4, [("spray_crab", 13, 0.68), ("barnacle_brute", 2, 1.6), ("glimmer_jelly", 3, 1.35)])
     w4 = mix(603, 4, [("spray_crab", 12, 0.64), ("barnacle_brute", 2, 1.55), ("glimmer_jelly", 3, 1.3), ("coral_shaman", 1, 1.0)])
     w5 = mix(604, 4, [("spray_crab", 24, 0.46), ("barnacle_brute", 6, 1.30), ("glimmer_jelly", 8, 1.05), ("coral_shaman", 3, 1.25)])
-    w6 = mix(605, 4, [("spray_crab", 30, 0.43), ("barnacle_brute", 8, 1.22), ("glimmer_jelly", 10, 1.00), ("coral_shaman", 4, 1.15)])
+    w6 = mix(605, 4, [("spray_crab", 36, 0.43), ("barnacle_brute", 8, 1.22), ("glimmer_jelly", 10, 1.00), ("coral_shaman", 4, 1.15)])
     w7 = mix(606, 4, [("spray_crab", 36, 0.40), ("barnacle_brute", 10, 1.14), ("glimmer_jelly", 12, 0.94), ("coral_shaman", 5, 1.05)])
     w8 = mix(607, 4, [("spray_crab", 34, 0.41), ("barnacle_brute", 10, 1.16), ("glimmer_jelly", 12, 0.96), ("coral_shaman", 4, 1.1)])
     w8.append(("abyssal_colossus", 1, 1, 3.5, 1.0))

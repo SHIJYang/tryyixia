@@ -50,6 +50,8 @@ pub struct OverlayMats {
     pub hover_neutral: Handle<StandardMaterial>,
     pub selected: Handle<StandardMaterial>,
     pub flood: Handle<StandardMaterial>,
+    pub tidal: Handle<StandardMaterial>,
+    pub danger: Handle<StandardMaterial>,
     pub ring_teal: Handle<StandardMaterial>,
     pub ring_gold: Handle<StandardMaterial>,
     pub range_tower: Handle<StandardMaterial>,
@@ -299,7 +301,11 @@ fn overlay_mats(materials: &mut Assets<StandardMaterial>) -> OverlayMats {
         hover_bad: materials.add(overlay_mat((1.65, 0.34, 0.30, 0.50))),
         hover_neutral: materials.add(overlay_mat((1.15, 0.98, 0.68, 0.38))),
         selected: materials.add(overlay_mat((1.75, 1.25, 0.45, 0.95))),
-        flood: materials.add(overlay_mat((0.14, 0.36, 0.72, 0.28))),
+        // Warm amber reads as "this tile floods at the next peak"; the
+        // teal layer highlights Tide Mill tidal-band sweet spots.
+        flood: materials.add(overlay_mat((1.18, 0.60, 0.20, 0.30))),
+        tidal: materials.add(overlay_mat((0.18, 1.12, 0.98, 0.42))),
+        danger: materials.add(overlay_mat((1.60, 0.26, 0.20, 0.90))),
         ring_teal: materials.add(overlay_mat((0.32, 1.45, 1.30, 0.86))),
         ring_gold: materials.add(overlay_mat((1.75, 1.10, 0.36, 0.90))),
         range_tower: materials.add(overlay_mat((0.40, 1.25, 1.10, 0.58))),

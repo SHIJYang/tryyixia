@@ -21,6 +21,12 @@ Invoke-Step "cargo clippy" { cargo clippy --workspace --all-targets -- -D warnin
 if (-not $SkipTests) {
     Invoke-Step "cargo test" { cargo test --workspace }
 }
+python -c "import fontTools" 2>$null
+if ($LASTEXITCODE -eq 0) {
+    Invoke-Step "font subset coverage" { python tools/subset_fonts.py --check }
+} else {
+    Write-Host "== font subset coverage (skipped: install fonttools to enable) ==" -ForegroundColor Yellow
+}
 Invoke-Step "asset validation" { python tools/check_assets.py }
 if ($WithAssets) {
     Invoke-Step "rebuild Sculta assets" { powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_sculta_assets.ps1 }

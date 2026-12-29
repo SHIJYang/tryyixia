@@ -2,9 +2,12 @@
 
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
+use bevy::window::{PresentMode, PrimaryWindow};
 
 use tiny_isle_core::balance::AutoPlayer;
-use tiny_isle_core::{BoonId, BuildingKind, Command, Hex, Outcome, Sim, TidePhase};
+use tiny_isle_core::{
+    BoonId, BuildingKind, BuildingState, Command, EnemyKind, Hex, Outcome, Sim, TidePhase,
+};
 
 use crate::data::GameData;
 use crate::game::{DevArgs, FIXED_DT, start_run};
@@ -20,6 +23,20 @@ pub struct DevState {
     pub frames: u32,
     pub shot_requested: bool,
     pub shot_out: Option<String>,
+    pub bench_samples: Vec<f32>,
+    pub bench_warmup: u32,
+    pub bench_total: u32,
+}
+
+/// Linear-interpolated percentile over an already sorted slice.
+pub fn percentile(sorted: &[f32], pct: f32) -> f32 {
+    if sorted.is_empty() {
+        return 0.0;
+    }
+    let pos = (pct.clamp(0.0, 100.0) / 100.0) * (sorted.len() - 1) as f32;
+    let lo = pos.floor() as usize;
+    let hi = pos.ceil() as usize;
+    sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo as f32)
 }
 
 fn pick_best_tile(
@@ -110,19 +127,179 @@ fn configure_camera(rig: &mut CameraRig, yaw: f32, pitch: f32, dist: f32, target
     rig.snap();
 }
 
+/// Advances the deterministic bot until the busy final-wave boss scene is reached.
+fn run_to_boss_peak(sim: &mut Sim) {
+    let mut bot = AutoPlayer::new(sim.seed.wrapping_add(17));
+    let mut guard = 0u32;
+    loop {
+        guard += 1;
+        if guard > 300_000 {
+            break;
+        }
+        bot.update(sim);
+        if sim.wave_index == 7
+            && sim.phase == TidePhase::Peak
+            && sim
+                .enemies
+                .iter()
+                .any(|e| e.kind == EnemyKind::AbyssalColossus && !e.dead)
+        {
+            break;
+        }
+        if sim.outcome.is_some() {
+            break;
+        }
+        sim.step(FIXED_DT);
+    }
+}
+
+/// Advances the deterministic bot to a deep endless wave (default wave 50 peak)
+/// where the swarm/boss caps are active. Core HP is topped up so the dev
+/// benchmark can reach the scene; it does not reflect normal survival.
+fn run_to_endless_peak(sim: &mut Sim, target_wave_index: u32) -> bool {
+    let mut bot = AutoPlayer::new(sim.seed.wrapping_add(17));
+    let mut guard = 0u32;
+    loop {
+        guard += 1;
+        if guard > 2_000_000 {
+            break;
+        }
+        bot.update(sim);
+        if sim.wave_index < target_wave_index && sim.core_hp < sim.core_max_hp * 0.5 {
+            sim.core_hp = sim.core_max_hp;
+        }
+        if sim.wave_index >= target_wave_index
+            && sim.phase == TidePhase::Peak
+            && sim.spawn_cursor >= sim.pending_spawns.len()
+            && sim.enemies.len() >= 20
+        {
+            return true;
+        }
+        if sim.outcome.is_some() {
+            break;
+        }
+        sim.step(FIXED_DT);
+    }
+    false
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn dev_runner(
     mut commands: Commands,
     dev: Res<DevArgs>,
     mut st: ResMut<DevState>,
+    time: Res<Time>,
     data: Res<GameData>,
     state: Res<State<AppState>>,
     mut screen: ResMut<ScreenState>,
     mut profile: ResMut<ProfileState>,
     mut runtime: ResMut<WorldRuntime>,
     mut rig: ResMut<CameraRig>,
+    mut windows: Query<&mut Window, With<PrimaryWindow>>,
     session: Option<ResMut<GameSession>>,
 ) {
+    // ---------------- Frame-time benchmark mode ----------------
+    if let Some((scene, frames, out)) = dev.bench.clone() {
+        if !st.init {
+            st.init = true;
+            st.bench_total = frames.max(30);
+            if let Ok(mut window) = windows.single_mut() {
+                // Measure real work, not the display refresh cap.
+                window.present_mode = PresentMode::AutoNoVsync;
+            }
+            let (ch, diff, endless) = match scene.as_str() {
+                "boss" => (2usize, 1usize, false),
+                "low" => (0usize, 1usize, false),
+                "endless" => (0usize, 1usize, true),
+                other => {
+                    warn!("unknown bench scene '{other}' (expected boss|low|endless)");
+                    std::process::exit(2);
+                }
+            };
+            start_run(
+                &mut commands,
+                &data,
+                &mut screen,
+                &mut runtime,
+                &mut profile,
+                &dev,
+                ch,
+                diff,
+                endless,
+                None,
+            );
+            st.stage = 1;
+            return;
+        }
+        if st.stage == 1 {
+            let Some(mut sess) = session else {
+                return;
+            };
+            match scene.as_str() {
+                "boss" => {
+                    run_to_boss_peak(&mut sess.sim);
+                    sess.selected_building = None;
+                    sess.selected_tile = None;
+                    sess.build_mode = None;
+                    configure_camera(&mut rig, 0.55, 0.80, 17.0, Vec3::new(0.0, 0.62, 0.05));
+                }
+                "low" => {
+                    let _ = prepare_showcase(&mut sess);
+                    configure_camera(&mut rig, 0.55, 0.80, 16.0, Vec3::new(0.0, 0.58, 0.05));
+                }
+                "endless" => {
+                    let reached = run_to_endless_peak(&mut sess.sim, 49);
+                    sess.selected_building = None;
+                    sess.selected_tile = None;
+                    sess.build_mode = None;
+                    configure_camera(&mut rig, 0.55, 0.80, 17.0, Vec3::new(0.0, 0.62, 0.05));
+                    info!(
+                        "bench endless reached={reached} wave={} enemies={} buildings={} phase={:?}",
+                        sess.sim.wave_index + 1,
+                        sess.sim.enemies.len(),
+                        sess.sim.buildings.len(),
+                        sess.sim.phase
+                    );
+                }
+                _ => {}
+            }
+            screen.modal = Modal::None;
+            st.bench_warmup = 45;
+            st.stage = 2;
+            return;
+        }
+        if st.stage == 2 {
+            if st.bench_warmup > 0 {
+                st.bench_warmup -= 1;
+                return;
+            }
+            let ms = time.delta_secs() * 1000.0;
+            if ms.is_finite() && ms > 0.0 {
+                st.bench_samples.push(ms);
+            }
+            if st.bench_samples.len() as u32 >= st.bench_total {
+                let mut sorted = st.bench_samples.clone();
+                sorted.sort_by(f32::total_cmp);
+                let avg = sorted.iter().sum::<f32>() / sorted.len() as f32;
+                let p50 = percentile(&sorted, 50.0);
+                let p95 = percentile(&sorted, 95.0);
+                let p99 = percentile(&sorted, 99.0);
+                let max = *sorted.last().unwrap_or(&0.0);
+                let min = *sorted.first().unwrap_or(&0.0);
+                let json = format!(
+                    "{{\"scene\":\"{scene}\",\"frames\":{},\"avg_ms\":{avg:.3},\"p50_ms\":{p50:.3},\"p95_ms\":{p95:.3},\"p99_ms\":{p99:.3},\"max_ms\":{max:.3},\"min_ms\":{min:.3}}}",
+                    sorted.len()
+                );
+                println!("BENCH_RESULT {json}");
+                if let Err(err) = std::fs::write(&out, &json) {
+                    warn!("failed to write bench output {out}: {err}");
+                }
+                std::process::exit(0);
+            }
+            return;
+        }
+    }
+
     // ---------------- Screenshot capture mode ----------------
     if let Some((preset, out)) = dev.capture.clone() {
         if !st.init {
@@ -152,10 +329,11 @@ pub fn dev_runner(
                     st.stage = 50;
                 }
                 "help" => {
-                    screen.modal = Modal::Help;
+                    screen.modal = Modal::Help { from_pause: false };
                     st.stage = 50;
                 }
-                "low" | "peak" | "boon" | "victory" | "defeat" | "boss" => {
+                "low" | "peak" | "boon" | "victory" | "defeat" | "boss" | "tidal" | "risk"
+                | "buff" => {
                     let (ch, diff) = match preset.as_str() {
                         "boss" => (2usize, 1usize),
                         _ => (0usize, 1usize),
@@ -186,6 +364,58 @@ pub fn dev_runner(
                 match preset.as_str() {
                     "low" => {
                         let _ = prepare_showcase(&mut sess);
+                        configure_camera(&mut rig, 0.55, 0.80, 16.0, Vec3::new(0.0, 0.58, 0.05));
+                    }
+                    "tidal" => {
+                        // Tide Mill placement view showing amber flood preview +
+                        // teal tidal-band sweet-spot tiles.
+                        let _ = prepare_showcase(&mut sess);
+                        sess.build_mode = Some(BuildingKind::TideMill);
+                        sess.selected_building = None;
+                        sess.selected_tile = None;
+                        sess.inspector_dirty = true;
+                        configure_camera(&mut rig, 0.55, 0.80, 16.0, Vec3::new(0.0, 0.58, 0.05));
+                    }
+                    "buff" => {
+                        // Deterministic peak scene with Tide Resonance active so the
+                        // conditional boon buff line is visible for visual QA.
+                        let _ = prepare_showcase(&mut sess);
+                        sess.sim.boons = vec![
+                            BoonId::TideResonance,
+                            BoonId::WhitecapTempo,
+                            BoonId::LastStand,
+                        ];
+                        let _ = sess.sim.execute(Command::CallTideEarly);
+                        for _ in 0..(14.0 / FIXED_DT) as usize {
+                            sess.sim.step(FIXED_DT);
+                            if sess.sim.phase == TidePhase::Peak {
+                                break;
+                            }
+                        }
+                        sess.selected_building = None;
+                        sess.selected_tile = None;
+                        sess.inspector_dirty = true;
+                        sess.forecast_dirty = true;
+                        configure_camera(&mut rig, 0.55, 0.78, 16.2, Vec3::new(0.0, 0.58, 0.05));
+                    }
+                    "risk" => {
+                        // Later-wave peak puts several showcase buildings at risk;
+                        // select one to verify the inspector's next-peak prediction.
+                        let _ = prepare_showcase(&mut sess);
+                        sess.sim.wave_index = 4;
+                        let at_risk = sess.sim.buildings.iter().find_map(|b| {
+                            matches!(
+                                sess.sim.peak_building_state(b),
+                                BuildingState::Flooded | BuildingState::Swamped
+                            )
+                            .then_some((b.id, b.tile))
+                        });
+                        if let Some((id, tile)) = at_risk {
+                            sess.selected_building = Some(id);
+                            sess.selected_tile = Some(tile);
+                        }
+                        sess.inspector_dirty = true;
+                        sess.forecast_dirty = true;
                         configure_camera(&mut rig, 0.55, 0.80, 16.0, Vec3::new(0.0, 0.58, 0.05));
                     }
                     "peak" => {
@@ -372,4 +602,19 @@ pub fn dev_runner(
         }
     }
     let _ = WorldMode::Playing;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn percentile_interpolates_sorted_samples() {
+        let v = [4.0, 8.0, 12.0, 16.0, 20.0];
+        assert!((percentile(&v, 0.0) - 4.0).abs() < 1e-4);
+        assert!((percentile(&v, 50.0) - 12.0).abs() < 1e-4);
+        assert!((percentile(&v, 100.0) - 20.0).abs() < 1e-4);
+        assert!((percentile(&v, 90.0) - 18.4).abs() < 1e-4);
+        assert_eq!(percentile(&[], 50.0), 0.0);
+    }
 }

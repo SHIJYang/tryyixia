@@ -36,7 +36,7 @@ pub fn enter_main_menu(
     });
     runtime.dirty = true;
     dirty.0 = true;
-    cache.key.clear();
+    cache.invalidate();
     let _ = (&mut commands, &assets);
 }
 
@@ -53,7 +53,7 @@ pub fn enter_chapter_select(
     });
     runtime.dirty = true;
     dirty.0 = true;
-    cache.key.clear();
+    cache.invalidate();
 }
 
 pub fn enter_codex(
@@ -68,7 +68,7 @@ pub fn enter_codex(
     });
     runtime.dirty = true;
     dirty.0 = true;
-    cache.key.clear();
+    cache.invalidate();
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -85,7 +85,7 @@ pub fn enter_playing(
     runtime.mode = Some(WorldMode::Playing);
     runtime.dirty = true;
     dirty.0 = true;
-    cache.key.clear();
+    cache.invalidate();
     rig.desired_yaw = 0.55;
     rig.desired_pitch = 0.80;
     rig.desired_distance = 16.2;
@@ -102,7 +102,7 @@ pub fn exit_playing(
     mut dirty: ResMut<ScreenDirty>,
 ) {
     screen.modal = Modal::None;
-    cache.key.clear();
+    cache.invalidate();
     dirty.0 = true;
     commands.remove_resource::<GameSession>();
     commands.remove_resource::<GameplayVis>();
@@ -212,9 +212,8 @@ pub fn handle_ui_actions(
                 commands.insert_resource(NextState::<AppState>::Pending(AppState::Codex));
             }
             UiAction::OpenSettings => {
-                let from_pause = current_state == AppState::Playing
-                    || matches!(screen.modal, Modal::Pause | Modal::Help);
-                screen.modal = Modal::Settings { from_pause };
+                screen.modal = Modal::opened_settings(&screen.modal, current_state);
+                info!("ui modal -> {:?}", screen.modal);
             }
             UiAction::Quit => {
                 if profile.dirty {
@@ -273,11 +272,13 @@ pub fn handle_ui_actions(
             UiAction::OpenPause => {
                 if current_state == AppState::Playing && screen.modal == Modal::None {
                     screen.modal = Modal::Pause;
+                    info!("ui modal -> Pause");
                 }
             }
             UiAction::Resume => {
                 if screen.modal == Modal::Pause {
                     screen.modal = Modal::None;
+                    info!("ui modal -> None (resume)");
                 }
             }
             UiAction::RestartRun | UiAction::PlayAgain => {
@@ -301,18 +302,18 @@ pub fn handle_ui_actions(
                     }
                 }
             }
-            UiAction::CloseModal => match screen.modal.clone() {
-                Modal::Pause => screen.modal = Modal::None,
-                Modal::Settings { from_pause: true } => screen.modal = Modal::Pause,
-                Modal::Settings { from_pause: false } => screen.modal = Modal::None,
-                Modal::Help => screen.modal = Modal::None,
-                _ => {}
-            },
+            UiAction::CloseModal => {
+                if let Some(prev) = screen.modal.back_target() {
+                    screen.modal = prev;
+                    info!("ui modal -> {:?} (close)", screen.modal);
+                }
+            }
             UiAction::BackToPause => {
                 screen.modal = Modal::Pause;
             }
             UiAction::OpenHelp => {
-                screen.modal = Modal::Help;
+                screen.modal = Modal::opened_help(&screen.modal);
+                info!("ui modal -> {:?}", screen.modal);
             }
             UiAction::NextChapter => {
                 if let Some(res) = screen.last_result.clone() {
@@ -380,9 +381,36 @@ pub fn handle_ui_actions(
                 };
                 profile.dirty = true;
             }
+            UiAction::CycleUiScale => {
+                let s = &mut profile.profile.settings;
+                s.ui_scale = if s.ui_scale < 1.07 {
+                    1.15
+                } else if s.ui_scale < 1.22 {
+                    1.30
+                } else {
+                    1.0
+                };
+                profile.dirty = true;
+                info!(
+                    "setting ui_scale -> {:.2}",
+                    profile.profile.settings.ui_scale
+                );
+            }
+            UiAction::ToggleReduceFlash => {
+                profile.profile.settings.reduce_flash = !profile.profile.settings.reduce_flash;
+                profile.dirty = true;
+                info!(
+                    "setting reduce_flash -> {}",
+                    profile.profile.settings.reduce_flash
+                );
+            }
             UiAction::ToggleShake => {
                 profile.profile.settings.camera_shake = !profile.profile.settings.camera_shake;
                 profile.dirty = true;
+                info!(
+                    "setting camera_shake -> {}",
+                    profile.profile.settings.camera_shake
+                );
             }
             UiAction::ToggleTutorialHints => {
                 profile.profile.settings.tutorial_hints = !profile.profile.settings.tutorial_hints;

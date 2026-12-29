@@ -80,10 +80,35 @@ def main() -> int:
         if entry and entry.get("bytes") != glb.stat().st_size:
             errors.append(f"{glb.name}: size differs from manifest (stale manifest?)")
 
+    glyph_manifest = ROOT / "tools" / "font_glyphs.txt"
+    needed_chars: set[str] | None = None
+    if glyph_manifest.exists():
+        needed_chars = set(glyph_manifest.read_text(encoding="utf-8")) - {"\n", "\r"}
+    else:
+        errors.append("tools/font_glyphs.txt missing - run tools/subset_fonts.py")
+    try:
+        from fontTools.ttLib import TTFont  # optional, installed with subset tooling
+    except Exception:  # noqa: BLE001
+        TTFont = None
     for font in ["SmileySans-Oblique.ttf", "LXGWWenKai-Medium.ttf"]:
         p = ASSETS / "fonts" / font
-        if not p.exists() or p.stat().st_size < 500_000:
-            errors.append(f"font missing or truncated: {font}")
+        if not p.exists() or p.stat().st_size < 20_000:
+            errors.append(f"font subset missing or truncated: {font}")
+            continue
+        if p.stat().st_size > 3_000_000:
+            errors.append(f"font looks unsubsetted ({p.stat().st_size} bytes): {font}")
+        src = ROOT / "assets_src" / "fonts" / font
+        if not src.exists() or src.stat().st_size < 500_000:
+            errors.append(f"full source font missing (needed to rebuild subsets): {font}")
+        if TTFont is not None and needed_chars is not None:
+            cmap = TTFont(str(p)).getBestCmap() or {}
+            lacking = sorted(ch for ch in needed_chars if ord(ch) not in cmap)
+            # Full body font (LXGW) must cover every needed glyph; title font
+            # (Smiley) covers a subset of symbols and is allowed to lack some.
+            if font.startswith("LXGW") and lacking:
+                errors.append(
+                    f"{font} lacks {len(lacking)} needed glyphs: {ascii(''.join(lacking[:12]))}"
+                )
     for audio in ["music/bgm_day.wav", "music/bgm_night.wav", "ambience/waves.wav"]:
         p = ASSETS / "audio" / audio
         if not p.exists() or p.stat().st_size < 50_000:

@@ -56,7 +56,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let grad = pow(v, 1.15);
     var col = mix(s.horizon.rgb, s.zenith.rgb, grad);
     // Soft warm floor bounce at the very bottom.
-    col = mix(col, s.nadir.rgb, smoothstep(0.22, 0.0, v) * 0.55);
+    col = mix(col, s.nadir.rgb, (1.0 - smoothstep(0.0, 0.22, v)) * 0.55);
 
     // Painted cloud streaks drifting slowly.
     let plane = dir.xz / (0.34 + v * 0.85);

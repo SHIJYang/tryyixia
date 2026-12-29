@@ -37,19 +37,64 @@ pub fn wave_enemy_count(wave: &WaveDef) -> u32 {
     wave.groups.iter().map(|g| g.count).sum()
 }
 
+/// Maximum regular (non-boss) enemies scheduled in one endless wave.
+///
+/// Swarm size grows linearly in early endless waves, then saturates here so
+/// deep runs stress the player with HP/speed/bosses instead of unboundedly
+/// spawning hundreds of entities per wave (which would hurt frame time and
+/// wade into the tide window).
+pub const ENDLESS_SWARM_CAP: u32 = 120;
+/// Maximum bosses in one endless wave (every fifth wave from wave 5).
+pub const ENDLESS_BOSS_CAP: u32 = 3;
+
 /// Builds an endless-mode wave for `index` (0-based).
 ///
 /// Peaks climb towards 0.99, swarms widen, new species join and a boss arrives
-/// every fifth wave. The schedule always fits inside the 24-second rise+peak.
+/// every fifth wave; late waves cap their regular swarm and boss count while
+/// HP scaling keeps climbing. The schedule always fits inside the 24-second
+/// rise+peak window.
 #[must_use]
 pub fn generate_endless_wave(index: u32, seed: u64) -> WaveDef {
     let mut rng = Rng::new(seed.wrapping_add(u64::from(index) * 0x9E37_79B9));
     let peak = (0.30 + 0.032 * index as f32).min(0.99);
     let n = index;
-    let crab_count = 5 + n + n / 2;
-    let brute_count = if n >= 2 { 1 + n / 3 } else { 0 };
-    let jelly_count = if n >= 3 { 1 + n / 4 } else { 0 };
-    let shaman_count = if n >= 4 { 1 + n / 6 } else { 0 };
+    let raw_counts = [
+        5 + n + n / 2,
+        if n >= 2 { 1 + n / 3 } else { 0 },
+        if n >= 3 { 1 + n / 4 } else { 0 },
+        if n >= 4 { 1 + n / 6 } else { 0 },
+    ];
+    let mut counts = raw_counts;
+    let raw_total: u32 = raw_counts.iter().sum();
+    if raw_total > ENDLESS_SWARM_CAP {
+        let scale = ENDLESS_SWARM_CAP as f32 / raw_total as f32;
+        for (slot, &raw) in counts.iter_mut().zip(raw_counts.iter()) {
+            *slot = if raw == 0 {
+                0
+            } else {
+                ((raw as f32 * scale).round() as u32).max(1)
+            };
+        }
+        // Rounding can overshoot the cap by a few; trim from the largest group.
+        let mut sum: u32 = counts.iter().sum();
+        while sum > ENDLESS_SWARM_CAP {
+            let mut largest: Option<(usize, u32)> = None;
+            for (i, &c) in counts.iter().enumerate() {
+                if c > 1 && largest.is_none_or(|(_, best)| c > best) {
+                    largest = Some((i, c));
+                }
+            }
+            let Some((idx, _)) = largest else {
+                break;
+            };
+            counts[idx] -= 1;
+            sum -= 1;
+        }
+    }
+    let crab_count = counts[0];
+    let brute_count = counts[1];
+    let jelly_count = counts[2];
+    let shaman_count = counts[3];
     let is_boss = n > 0 && (n + 1) % 5 == 0;
     let hp_scale = 1.0 + 0.05 * n as f32;
 
@@ -122,7 +167,7 @@ pub fn generate_endless_wave(index: u32, seed: u64) -> WaveDef {
         );
     }
     if is_boss {
-        let bosses = 1 + (n as usize / 15) as u32;
+        let bosses = (1 + (n as usize / 15) as u32).min(ENDLESS_BOSS_CAP);
         for b in 0..bosses {
             let channel = ((rng.range_usize(4) + b as usize) % 4) as u8;
             groups.push(SpawnGroup {

@@ -2,6 +2,9 @@
 
 use bevy::audio::{AudioSinkPlayback, Volume};
 use bevy::prelude::*;
+use std::collections::HashMap;
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 use crate::assets::GameAssets;
 use crate::env::{CurrentBiome, tide_night_factor};
@@ -90,7 +93,50 @@ pub fn update_audio(
     }
 }
 
-/// Plays a one-shot sound effect honoring the SFX volume setting.
+/// Minimum gap between two plays of the same SFX id. High-frequency combat
+/// cues are throttled so boss-wave volleys cannot stack dozens of identical
+/// audio entities; musical/result cues stay unthrottled.
+#[must_use]
+pub fn sfx_min_interval_ms(id: &str) -> Option<u64> {
+    match id {
+        "hit" => Some(45),
+        "harpoon" => Some(55),
+        "mortar_fire" => Some(70),
+        "explosion" => Some(55),
+        "enemy_die" => Some(45),
+        "collect_pearl" | "collect_wood" => Some(60),
+        "error" => Some(180),
+        "ui_click" => Some(35),
+        "place" | "upgrade" | "raise" | "sell" => Some(60),
+        "repair" | "heal" | "core_hit" | "whoosh" => Some(120),
+        "horn" => Some(200),
+        "wave_bell" => Some(300),
+        _ => None,
+    }
+}
+
+fn sfx_gate() -> &'static Mutex<HashMap<&'static str, Instant>> {
+    static GATE: OnceLock<Mutex<HashMap<&'static str, Instant>>> = OnceLock::new();
+    GATE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn throttle_allows(id: &'static str, now: Instant) -> bool {
+    let Some(min_gap) = sfx_min_interval_ms(id) else {
+        return true;
+    };
+    let Ok(mut last_played) = sfx_gate().lock() else {
+        return true;
+    };
+    if let Some(previous) = last_played.get(id) {
+        if now.saturating_duration_since(*previous) < Duration::from_millis(min_gap) {
+            return false;
+        }
+    }
+    last_played.insert(id, now);
+    true
+}
+
+/// Plays a one-shot sound effect honoring the SFX volume setting and rate limit.
 pub fn play_sfx(
     commands: &mut Commands,
     assets: &GameAssets,
@@ -103,6 +149,9 @@ pub fn play_sfx(
     if vol <= 0.002 {
         return;
     }
+    if !throttle_allows(id, Instant::now()) {
+        return;
+    }
     if let Some(handle) = assets.sfx(id) {
         commands.spawn((
             AudioPlayer::new(handle),
@@ -112,5 +161,28 @@ pub fn play_sfx(
                 ..PlaybackSettings::DESPAWN
             },
         ));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sfx_throttle_intervals_cover_combat_and_leave_big_cues_free() {
+        assert_eq!(sfx_min_interval_ms("harpoon"), Some(55));
+        assert_eq!(sfx_min_interval_ms("error"), Some(180));
+        assert_eq!(sfx_min_interval_ms("victory"), None);
+        assert_eq!(sfx_min_interval_ms("defeat"), None);
+    }
+
+    #[test]
+    fn throttle_allows_first_play_then_blocks_within_gap() {
+        // Use an id that no other unit test touches.
+        let id = "sell";
+        let t0 = Instant::now() + Duration::from_secs(60);
+        assert!(throttle_allows(id, t0));
+        assert!(!throttle_allows(id, t0 + Duration::from_millis(20)));
+        assert!(throttle_allows(id, t0 + Duration::from_millis(61)));
     }
 }
