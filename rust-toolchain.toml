@@ -1,0 +1,6 @@
+# Tiny Isle pins the Rust toolchain. CI installs the exact 1.101.0 release.
+# Local development uses the installed stable toolchain (verified with 1.101.0).
+[toolchain]
+channel = "stable"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

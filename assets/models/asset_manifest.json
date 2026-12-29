@@ -1,0 +1,352 @@
+﻿[
+    {
+        "name":  "bld_core_beacon",
+        "category":  "buildings",
+        "file":  "assets/models/buildings/bld_core_beacon.glb",
+        "bytes":  78888,
+        "critique_warnings":  6
+    },
+    {
+        "name":  "bld_harpoon",
+        "category":  "buildings",
+        "file":  "assets/models/buildings/bld_harpoon.glb",
+        "bytes":  25412,
+        "critique_warnings":  0
+    },
+    {
+        "name":  "bld_harpoon_elite",
+        "category":  "buildings",
+        "file":  "assets/models/buildings/bld_harpoon_elite.glb",
+        "bytes":  35752,
+        "critique_warnings":  4
+    },
+    {
+        "name":  "bld_mortar",
+        "category":  "buildings",
+        "file":  "assets/models/buildings/bld_mortar.glb",
+        "bytes":  21072,
+        "critique_warnings":  0
+    },
+    {
+        "name":  "bld_mortar_elite",
+        "category":  "buildings",
+        "file":  "assets/models/buildings/bld_mortar_elite.glb",
+        "bytes":  33168,
+        "critique_warnings":  2
+    },
+    {
+        "name":  "bld_plinth_1",
+        "category":  "buildings",
+        "file":  "assets/models/buildings/bld_plinth_1.glb",
+        "bytes":  9464,
+        "critique_warnings":  0
+    },
+    {
+        "name":  "bld_plinth_2",
+        "category":  "buildings",
+        "file":  "assets/models/buildings/bld_plinth_2.glb",
+        "bytes":  12536,
+        "critique_warnings":  0
+    },
+    {
+        "name":  "bld_shed",
+        "category":  "buildings",
+        "file":  "assets/models/buildings/bld_shed.glb",
+        "bytes":  39496,
+        "critique_warnings":  4
+    },
+    {
+        "name":  "bld_shed_elite",
+        "category":  "buildings",
+        "file":  "assets/models/buildings/bld_shed_elite.glb",
+        "bytes":  47296,
+        "critique_warnings":  9
+    },
+    {
+        "name":  "bld_tide_mill",
+        "category":  "buildings",
+        "file":  "assets/models/buildings/bld_tide_mill.glb",
+        "bytes":  39512,
+        "critique_warnings":  0
+    },
+    {
+        "name":  "bld_tide_mill_elite",
+        "category":  "buildings",
+        "file":  "assets/models/buildings/bld_tide_mill_elite.glb",
+        "bytes":  57804,
+        "critique_warnings":  0
+    },
+    {
+        "name":  "bld_warden",
+        "category":  "buildings",
+        "file":  "assets/models/buildings/bld_warden.glb",
+        "bytes":  46016,
+        "critique_warnings":  0
+    },
+    {
+        "name":  "bld_warden_elite",
+        "category":  "buildings",
+        "file":  "assets/models/buildings/bld_warden_elite.glb",
+        "bytes":  49408,
+        "critique_warnings":  1
+    },
+    {
+        "name":  "part_harpoon_head",
+        "category":  "buildings",
+        "file":  "assets/models/buildings/part_harpoon_head.glb",
+        "bytes":  39420,
+        "critique_warnings":  2
+    },
+    {
+        "name":  "part_mortar_barrel",
+        "category":  "buildings",
+        "file":  "assets/models/buildings/part_mortar_barrel.glb",
+        "bytes":  42852,
+        "critique_warnings":  5
+    },
+    {
+        "name":  "part_tide_mill_wheel",
+        "category":  "buildings",
+        "file":  "assets/models/buildings/part_tide_mill_wheel.glb",
+        "bytes":  29612,
+        "critique_warnings":  24
+    },
+    {
+        "name":  "decor_crimson_flora",
+        "category":  "decor",
+        "file":  "assets/models/decor/decor_crimson_flora.glb",
+        "bytes":  33488,
+        "critique_warnings":  15
+    },
+    {
+        "name":  "decor_crimson_rock",
+        "category":  "decor",
+        "file":  "assets/models/decor/decor_crimson_rock.glb",
+        "bytes":  13264,
+        "critique_warnings":  0
+    },
+    {
+        "name":  "decor_crimson_tree",
+        "category":  "decor",
+        "file":  "assets/models/decor/decor_crimson_tree.glb",
+        "bytes":  37440,
+        "critique_warnings":  20
+    },
+    {
+        "name":  "decor_emerald_flora",
+        "category":  "decor",
+        "file":  "assets/models/decor/decor_emerald_flora.glb",
+        "bytes":  18040,
+        "critique_warnings":  11
+    },
+    {
+        "name":  "decor_emerald_rock",
+        "category":  "decor",
+        "file":  "assets/models/decor/decor_emerald_rock.glb",
+        "bytes":  10260,
+        "critique_warnings":  0
+    },
+    {
+        "name":  "decor_emerald_tree",
+        "category":  "decor",
+        "file":  "assets/models/decor/decor_emerald_tree.glb",
+        "bytes":  24124,
+        "critique_warnings":  0
+    },
+    {
+        "name":  "decor_frost_flora",
+        "category":  "decor",
+        "file":  "assets/models/decor/decor_frost_flora.glb",
+        "bytes":  18920,
+        "critique_warnings":  0
+    },
+    {
+        "name":  "decor_frost_rock",
+        "category":  "decor",
+        "file":  "assets/models/decor/decor_frost_rock.glb",
+        "bytes":  13404,
+        "critique_warnings":  0
+    },
+    {
+        "name":  "decor_frost_tree",
+        "category":  "decor",
+        "file":  "assets/models/decor/decor_frost_tree.glb",
+        "bytes":  24560,
+        "critique_warnings":  0
+    },
+    {
+        "name":  "enemy_abyssal_colossus",
+        "category":  "enemies",
+        "file":  "assets/models/enemies/enemy_abyssal_colossus.glb",
+        "bytes":  92136,
+        "critique_warnings":  7
+    },
+    {
+        "name":  "enemy_barnacle_brute",
+        "category":  "enemies",
+        "file":  "assets/models/enemies/enemy_barnacle_brute.glb",
+        "bytes":  58088,
+        "critique_warnings":  3
+    },
+    {
+        "name":  "enemy_coral_shaman",
+        "category":  "enemies",
+        "file":  "assets/models/enemies/enemy_coral_shaman.glb",
+        "bytes":  50024,
+        "critique_warnings":  4
+    },
+    {
+        "name":  "enemy_glimmer_jelly",
+        "category":  "enemies",
+        "file":  "assets/models/enemies/enemy_glimmer_jelly.glb",
+        "bytes":  60488,
+        "critique_warnings":  0
+    },
+    {
+        "name":  "enemy_spray_crab",
+        "category":  "enemies",
+        "file":  "assets/models/enemies/enemy_spray_crab.glb",
+        "bytes":  47404,
+        "critique_warnings":  4
+    },
+    {
+        "name":  "proj_harpoon",
+        "category":  "projectiles",
+        "file":  "assets/models/projectiles/proj_harpoon.glb",
+        "bytes":  15348,
+        "critique_warnings":  3
+    },
+    {
+        "name":  "proj_mortar_shell",
+        "category":  "projectiles",
+        "file":  "assets/models/projectiles/proj_mortar_shell.glb",
+        "bytes":  25008,
+        "critique_warnings":  0
+    },
+    {
+        "name":  "pickup_driftwood",
+        "category":  "props",
+        "file":  "assets/models/props/pickup_driftwood.glb",
+        "bytes":  25336,
+        "critique_warnings":  1
+    },
+    {
+        "name":  "pickup_pearl_clam",
+        "category":  "props",
+        "file":  "assets/models/props/pickup_pearl_clam.glb",
+        "bytes":  39956,
+        "critique_warnings":  3
+    },
+    {
+        "name":  "prop_base_diorama",
+        "category":  "props",
+        "file":  "assets/models/props/prop_base_diorama.glb",
+        "bytes":  116156,
+        "critique_warnings":  1
+    },
+    {
+        "name":  "prop_buoy",
+        "category":  "props",
+        "file":  "assets/models/props/prop_buoy.glb",
+        "bytes":  40288,
+        "critique_warnings":  0
+    },
+    {
+        "name":  "prop_sea_stack_a",
+        "category":  "props",
+        "file":  "assets/models/props/prop_sea_stack_a.glb",
+        "bytes":  17284,
+        "critique_warnings":  1
+    },
+    {
+        "name":  "prop_sea_stack_b",
+        "category":  "props",
+        "file":  "assets/models/props/prop_sea_stack_b.glb",
+        "bytes":  17932,
+        "critique_warnings":  2
+    },
+    {
+        "name":  "tile_crimson_h0",
+        "category":  "tiles",
+        "file":  "assets/models/tiles/tile_crimson_h0.glb",
+        "bytes":  23484,
+        "critique_warnings":  0
+    },
+    {
+        "name":  "tile_crimson_h1",
+        "category":  "tiles",
+        "file":  "assets/models/tiles/tile_crimson_h1.glb",
+        "bytes":  19484,
+        "critique_warnings":  0
+    },
+    {
+        "name":  "tile_crimson_h2",
+        "category":  "tiles",
+        "file":  "assets/models/tiles/tile_crimson_h2.glb",
+        "bytes":  18740,
+        "critique_warnings":  0
+    },
+    {
+        "name":  "tile_crimson_h3",
+        "category":  "tiles",
+        "file":  "assets/models/tiles/tile_crimson_h3.glb",
+        "bytes":  19504,
+        "critique_warnings":  0
+    },
+    {
+        "name":  "tile_emerald_h0",
+        "category":  "tiles",
+        "file":  "assets/models/tiles/tile_emerald_h0.glb",
+        "bytes":  23468,
+        "critique_warnings":  0
+    },
+    {
+        "name":  "tile_emerald_h1",
+        "category":  "tiles",
+        "file":  "assets/models/tiles/tile_emerald_h1.glb",
+        "bytes":  19488,
+        "critique_warnings":  0
+    },
+    {
+        "name":  "tile_emerald_h2",
+        "category":  "tiles",
+        "file":  "assets/models/tiles/tile_emerald_h2.glb",
+        "bytes":  18736,
+        "critique_warnings":  0
+    },
+    {
+        "name":  "tile_emerald_h3",
+        "category":  "tiles",
+        "file":  "assets/models/tiles/tile_emerald_h3.glb",
+        "bytes":  19484,
+        "critique_warnings":  0
+    },
+    {
+        "name":  "tile_frost_h0",
+        "category":  "tiles",
+        "file":  "assets/models/tiles/tile_frost_h0.glb",
+        "bytes":  23480,
+        "critique_warnings":  0
+    },
+    {
+        "name":  "tile_frost_h1",
+        "category":  "tiles",
+        "file":  "assets/models/tiles/tile_frost_h1.glb",
+        "bytes":  19488,
+        "critique_warnings":  0
+    },
+    {
+        "name":  "tile_frost_h2",
+        "category":  "tiles",
+        "file":  "assets/models/tiles/tile_frost_h2.glb",
+        "bytes":  18736,
+        "critique_warnings":  0
+    },
+    {
+        "name":  "tile_frost_h3",
+        "category":  "tiles",
+        "file":  "assets/models/tiles/tile_frost_h3.glb",
+        "bytes":  19476,
+        "critique_warnings":  0
+    }
+]

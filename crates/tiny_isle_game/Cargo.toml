@@ -1,0 +1,23 @@
+[package]
+name = "tiny_isle_game"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Tiny Isle - Bevy client"
+
+[[bin]]
+name = "tiny_isle"
+path = "src/main.rs"
+
+[dependencies]
+tiny_isle_core = { path = "../tiny_isle_core" }
+bevy = { workspace = true, features = ["debug", "wav", "complex_script_segmentation"] }
+serde.workspace = true
+ron.workspace = true
+directories.workspace = true
+
+[lints]
+workspace = true

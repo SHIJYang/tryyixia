@@ -1,0 +1,3 @@
+[alias]
+# Headless balance simulation across all chapters and difficulties.
+sim = "run --release -p tiny_isle_core --bin balance_report --"

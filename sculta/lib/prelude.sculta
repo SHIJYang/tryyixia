@@ -1,0 +1,20 @@
+# Tiny Isle - shared Sculta-Pipe helpers (prepended to every asset script by the build tool).
+# All helpers are prefixed with '_' so they never appear as scene parts.
+
+# Regular n-gon loop (2D, CCW) with circumradius r.
+def ngon(n, r, off=0) = [(r * cos(off + 2 * pi * i / n), r * sin(off + 2 * pi * i / n)) for i in range(n)]
+
+# Pointy-top hexagon loop with circumradius r (matches the game's axial layout).
+def hexpts(r) = ngon(6, r, pi / 6)
+
+# Hexagonal prism from z0 to z1 (top/bottom flat).
+def hx(r, z0, z1) = extrude2d(hexpts(r), z0, z1)
+
+# Rectangular prism whose bottom face sits at z0.
+def bx(w, d, h, x=0, y=0, z0=0) = box(w, d, h, at=(x, y, z0 + h / 2))
+
+# Vertical cylinder whose bottom sits at z0.
+def cy(r, h, z0=0, segs=24) = cyl(r, h, segs=segs, z0=z0)
+
+# Vertical cone whose bottom sits at z0.
+def cn(r0, r1, h, z0=0, segs=16) = cone(r0, r1, h, segs=segs) | align_z0(z0)
